@@ -24,6 +24,9 @@ export class Stage {
   private mobileGov: MobileGovernor | null = null;
   private level: Level;
   private w = 0; private h = 0; private dpr = 0;
+  /** Smartphones: der Nebel wird gröber in ein Zwischenbild gezeichnet und dann nur noch eingeblendet. */
+  private bgScene: THREE.Scene | null = null; private bgTarget: THREE.WebGLRenderTarget | null = null; private bgBlit: THREE.Mesh | null = null;
+  private bgW = 0; private bgH = 0;
   private look = new THREE.Vector3();
   onContextLost: (() => void) | null = null;
 
@@ -37,6 +40,19 @@ export class Stage {
     // Alle Shader liefern bereits darstellungsfertige Farben; keine zusätzliche Umrechnung.
     this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
     this.sky = new Sky(this.scene, this.quality);
+    if (this.quality.mobile) {
+      this.bgScene = new THREE.Scene();
+      this.scene.remove(this.sky.bg); this.bgScene.add(this.sky.bg);
+      this.bgTarget = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false });
+      this.bgBlit = new THREE.Mesh(this.sky.bg.geometry, new THREE.ShaderMaterial({
+        uniforms: { tBg: { value: this.bgTarget.texture } },
+        vertexShader: 'varying vec2 vUv; void main(){ vUv = position.xy*0.5 + 0.5; gl_Position = vec4(position.xy, 1.0, 1.0); }',
+        fragmentShader: 'precision mediump float; uniform sampler2D tBg; varying vec2 vUv; void main(){ gl_FragColor = vec4(texture2D(tBg, vUv).rgb, 1.0); }',
+        depthTest: false, depthWrite: false,
+      }));
+      this.bgBlit.frustumCulled = false; this.bgBlit.renderOrder = -1000;
+      this.scene.add(this.bgBlit);
+    }
     this.galaxy = new Galaxy(this.scene, this.quality);
     this.props = new Props(this.scene, this.quality);
     this.dragon = new Dragon(this.scene, false, this.quality.mobile ? 0.5 : 1);
@@ -55,7 +71,8 @@ export class Stage {
 
   resize() {
     const w = this.canvas.clientWidth || window.innerWidth, h = this.canvas.clientHeight || window.innerHeight;
-    const dpr = Math.min(window.devicePixelRatio || 1, this.level.q.maxDpr) * (this.mobileGov ? this.level.scale : this.governor.scale);
+    const scale = this.mobileGov ? this.level.scale : this.governor.scale;
+    const dpr = Math.min(window.devicePixelRatio || 1, this.level.q.maxDpr) * scale;
     // Unveränderte Größe: nichts neu anlegen (jede Größenänderung baut die Zeichenfläche neu auf).
     if (w === this.w && h === this.h && dpr === this.dpr) return;
     this.w = w; this.h = h; this.dpr = dpr;
@@ -63,6 +80,11 @@ export class Stage {
     this.renderer.setSize(w, h, false);
     this.composer?.setPixelRatio(dpr);
     this.composer?.setSize(w, h);
+    if (this.bgTarget) {
+      const bd = Math.min(dpr, Math.min(window.devicePixelRatio || 1, this.level.q.bgDpr ?? this.level.q.maxDpr) * scale);
+      this.bgW = Math.max(2, Math.round(w * bd)); this.bgH = Math.max(2, Math.round(h * bd));
+      this.bgTarget.setSize(this.bgW, this.bgH);
+    }
     this.camera.aspect = w / h;
   }
 
@@ -115,6 +137,12 @@ export class Stage {
     this.props.update(s, time, cam, this.h * dpr, portrait);
     this.dragon.update(s.dragon, dt, time, s.env, cam, this.h * dpr);
     this.ghost.update(s.ghost, dt, time, s.env, cam, this.h * dpr);
+    if (this.bgScene && this.bgTarget) {
+      ((this.sky.bg.material as THREE.ShaderMaterial).uniforms.uRes.value as THREE.Vector2).set(this.bgW, this.bgH);
+      this.renderer.setRenderTarget(this.bgTarget);
+      this.renderer.render(this.bgScene, cam);
+      this.renderer.setRenderTarget(null);
+    }
     if (this.composer) this.composer.render(dt); else this.renderer.render(this.scene, cam);
 
     const v = s.env.veil;
@@ -124,6 +152,7 @@ export class Stage {
 
   dispose() {
     this.sky.dispose(); this.galaxy.dispose(); this.props.dispose(); this.dragon.dispose(); this.ghost.dispose();
+    this.bgTarget?.dispose(); (this.bgBlit?.material as THREE.Material | undefined)?.dispose();
     this.bloom?.dispose(); this.composer?.dispose(); this.renderer.dispose();
   }
 }

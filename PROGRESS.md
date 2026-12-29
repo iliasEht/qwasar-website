@@ -190,3 +190,10 @@ Branch `claude/dragon-story`. `main` ist unverändert. Texte, Kapitel und Fakten
 - Bildrate emuliertes Handy (393 × 852): Ruhe 60, Scrollen der Geschichte 47,5; mit 4-facher CPU-Drosselung 29–38 beim Scrollen (vorher 24–26). Kein Rückschritt messbar.
 - Playwright: vollständiger Durchlauf 99 bestanden, 1 fehlgeschlagen (Zeitstrahl am Handy: die Auftrittsbewegung störte das Antippen im Test); nach der Korrektur liefen alle Funktionstests erneut durch: 81 bestanden, 0 fehlgeschlagen, 5 übersprungen. Die 19 Bildschirmgrößen wurden nach der Korrektur nicht noch einmal geprüft.
 - Bildschirmfotos: `reports/drache-2.0/`.
+
+## Nachtrag: Schärfe des Drachen am Handy
+Rückmeldung vom echten Gerät: Der Drache wirkte körnig. Ursache: Smartphones zeichneten die ganze Szene in stark reduzierter Auflösung; die feinen Lichtlinien des neuen Drachen zerfielen dabei in Stufen.
+- Der Nebelhintergrund wird auf Smartphones weiterhin in der bisherigen, groben Auflösung gezeichnet (eigenes Zwischenbild, `bgDpr`), Drache, Sterne, Partikel und Gerät dagegen 1,5-mal so fein (`maxDpr`). Dateien: `src/core/quality.ts`, `src/gfx/stage.ts`.
+- Kantenglättung des Browsers zusätzlich getestet und verworfen: kaum sichtbarer Gewinn, deutliche Kosten.
+- Messung (emuliertes Handy, Software-Darstellung, alle Werte Bilder je Sekunde): automatisches Profil Ruhe 60 → 60, Scrollen der Geschichte 47,5 → 43,8; mit 4-facher CPU-Drosselung 29–38 → 22–28. Erzwungenes Profil `mobile-balanced`: 19–21 → 15–18. Die Software-Darstellung rechnet jeden Bildpunkt auf dem Prozessor; auf einer echten Grafikeinheit ist der Unterschied nicht gemessen.
+- Funktionstests danach: 81 bestanden, 0 fehlgeschlagen, 5 übersprungen. Vergleichsbild: `reports/drache-2.0/handy-schaerfe-vorher-nachher.png` (links vorher, rechts nachher; erst leichtestes, dann ausgewogenes Profil).

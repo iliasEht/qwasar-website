@@ -10,6 +10,8 @@ export interface Quality {
   /** Sterne und Galaxiepartikel, die für dieses Profil gezeichnet werden. */
   stars: number; galaxy: number;
   bloom: boolean; maxDpr: number; particles: number;
+  /** Nur Smartphones: Auflösung des Nebelhintergrunds. Er ist weich und wird gröber gezeichnet als Drache und Sterne. */
+  bgDpr?: number;
   /** Oktaven des Nebelrauschens im Hintergrund. */
   oct: number;
   /** true: ausdrücklich per Adresse gewählt (`?q=`), keine automatische Anpassung. */
@@ -24,11 +26,12 @@ const DESKTOP: Record<Tier, Quality> = {
   mid: { ...base, tier: 'mid', profile: 'desktop-mid', mobile: false, stars: 5000, galaxy: 13000, bloom: true, maxDpr: 1.5, particles: 0.6, oct: 4 },
   low: { ...base, tier: 'low', profile: 'desktop-low', mobile: false, stars: 2400, galaxy: 5500, bloom: false, maxDpr: 1, particles: 0.35, oct: 3 },
 };
-/** Smartphone-Profile: gleiche Szene, weniger Partikel, niedrigere Auflösung, keine Nachbearbeitung. */
+/** Smartphone-Profile: gleiche Szene, weniger Partikel, niedrigere Auflösung, keine Nachbearbeitung.
+ * Der teure Nebel wird in `bgDpr` gezeichnet, alles Feine (Drache, Sterne, Partikel) schärfer in `maxDpr`. */
 export const MOBILE: Record<'high' | 'balanced' | 'low', Quality> = {
-  high: { ...base, tier: 'low', profile: 'mobile-high', mobile: true, stars: 2600, galaxy: 5200, bloom: false, maxDpr: 1.5, particles: 0.4, oct: 4 },
-  balanced: { ...base, tier: 'low', profile: 'mobile-balanced', mobile: true, stars: 1600, galaxy: 3200, bloom: false, maxDpr: 1.25, particles: 0.4, oct: 3 },
-  low: { ...base, tier: 'low', profile: 'mobile-low', mobile: true, stars: 800, galaxy: 1500, bloom: false, maxDpr: 1, particles: 0.4, oct: 2 },
+  high: { ...base, tier: 'low', profile: 'mobile-high', mobile: true, stars: 2600, galaxy: 5200, bloom: false, maxDpr: 2.25, bgDpr: 1.5, particles: 0.4, oct: 4 },
+  balanced: { ...base, tier: 'low', profile: 'mobile-balanced', mobile: true, stars: 1600, galaxy: 3200, bloom: false, maxDpr: 1.875, bgDpr: 1.25, particles: 0.4, oct: 3 },
+  low: { ...base, tier: 'low', profile: 'mobile-low', mobile: true, stars: 800, galaxy: 1500, bloom: false, maxDpr: 1.5, bgDpr: 1, particles: 0.4, oct: 2 },
 };
 
 /** Smartphone oder kleines Tablet: Bedienung per Finger und kleiner Bildschirm (nicht der Name des Browsers). */
