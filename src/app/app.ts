@@ -1,6 +1,7 @@
 import { baseState, type SceneState, type Viewport } from '../core/state';
 import { blend, smooth, easeIn, easeOut, clamp, lerp, type Vec3 } from '../core/math';
 import { store } from '../core/store';
+import { CameraRig } from '../core/camera';
 import type { Stage } from '../gfx/stage';
 import type { Host, View, ViewName, Via } from '../views/types';
 import { GatewayView } from '../views/gatewayView';
@@ -35,6 +36,8 @@ export class App implements Host {
   private curtain = 0;
   private fade: { k: number; then: () => void } | null = null;
   private lastState: SceneState = baseState();
+  private rig = new CameraRig();
+  private bdY = -1;
   private blendFrom: { s: SceneState; k: number; dur: number } | null = null;
   private flight: { to: 'story' | 'qwasar'; hash: string; t: number; switched: boolean; from: SceneState } | null = null;
 
@@ -116,7 +119,7 @@ export class App implements Host {
     }
   }
 
-  cut() { this.curtain = 1; }
+  cut() { this.curtain = 1; this.rig.snap(); }
   currentScreen() { return this.qwasar.currentScreen(); }
 
   /** Ankunft aus dem Dimensionsriss: der Flug geht nahtlos in die gewählte Welt über. */
@@ -142,7 +145,7 @@ export class App implements Host {
       this.flight = { to: target as 'story' | 'qwasar', hash, t: 0, switched: false, from: structuredClone(this.lastState) };
       document.body.classList.add('in-flight');
     } else {
-      this.fade = { k: 0, then: () => { this.current.leave(); this.show(target, o.via, hash); } };
+      this.fade = { k: 0, then: () => { this.current.leave(); this.show(target, o.via, hash); this.rig.snap(); } };
     }
   }
 
@@ -216,8 +219,21 @@ export class App implements Host {
     } else if (this.curtain > 0) this.curtain = Math.max(0, this.curtain - dt / 0.6);
     if (this.curtain > s.env.veil) { s.env.veil = this.curtain; s.env.veilCol = [0.016, 0.02, 0.047]; }
     this.lastState = s;
-    if (this.stage) this.stage.render(s, this.reduced ? 0 : dt, this.reduced ? 40 : this.time);
-    else this.veil.style.opacity = this.curtain.toFixed(3);
+    if (this.stage) {
+      if (!this.reduced) {
+        // Kamera mit Trägheit; im Flug und im Intro folgt sie straffer, damit Endpositionen präzise bleiben.
+        const cine = this.flight || this.current.name === 'gateway';
+        const cam = structuredClone(s.cam);
+        this.rig.apply(s, dt, { follow: cine ? 0.07 : 0.2, parallax: this.flight ? 0 : vp.mobile ? 0.5 : 1 });
+        this.stage.render(s, dt, this.time);
+        s.cam = cam;
+      } else this.stage.render(s, 0, 40);
+    } else {
+      this.veil.style.opacity = this.curtain.toFixed(3);
+      // Ohne 3D: die Scrollposition treibt die Parallaxe der Hintergrundebenen.
+      const y = Math.round(window.scrollY);
+      if (y !== this.bdY) { this.bdY = y; document.documentElement.style.setProperty('--sy', String(y)); }
+    }
     document.documentElement.dataset.scene = this.flight ? 'flight' : this.current.name;
   };
 }

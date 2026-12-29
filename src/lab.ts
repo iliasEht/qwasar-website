@@ -36,7 +36,7 @@ function frame(now: number) {
   const vp = stage.viewport(false);
   if (scene === 'gateway') s = gatewayState(num('t', 0), num('ha', 0), num('hb', 0), q.has('enter') ? { side: q.get('enter') as 'story' | 'qwasar', k: num('k', 1) } : null, vp);
   if (scene === 'story') s = storyState(num('t', 0), vp);
-  if (scene === 'qwasar') s = qwasarState({ p: num('p', 0), intro: num('intro', 1), theme: num('theme', 0), goalAge: num('goal', -1), time: t }, vp);
+  if (scene === 'qwasar') s = qwasarState({ p: num('p', 0), intro: num('intro', 1), theme: num('theme', 0), themeAge: -1, focus: 0, nutri: 0, time: t }, vp);
   stage.render(s, dt, t);
   (window as unknown as { __frames: number }).__frames = ((window as unknown as { __frames: number }).__frames ?? 0) + 1;
   requestAnimationFrame(frame);

@@ -27,6 +27,8 @@ export interface DragonState {
   pulse: number;
   /** Verletzung/Erschöpfung: goldene Schuppen verlieren ihre Leuchtkraft. */
   hurt: number;
+  /** Feuerfärbung (Design „Sandra“): 0 = Smaragd, 1 = Gold und Bernstein. */
+  warm: number;
 }
 
 export interface Light { pos: Vec3; col: Vec3; i: number; size: number }
@@ -105,7 +107,7 @@ export function baseDragon(): DragonState {
     vis: 1, pos: [0, 0, 0], yaw: 0, pitch: 0, roll: 0, scale: 1,
     maturity: 1, vitality: 1, energy: 1, flapRate: 0.6, flapAmp: 0.7, spread: 1, hold: 0,
     wave: 1, speed: 0.5, headYaw: 0, headPitch: 0, arch: 1, jaw: 0, slump: 0, wobble: 0, legs: 0, curl: 0, bend: 0,
-    tone: 0, lit: 1, eyes: 1, sheen: -1, pulse: -1, hurt: 0,
+    tone: 0, lit: 1, eyes: 1, sheen: -1, pulse: -1, hurt: 0, warm: 0,
   };
 }
 

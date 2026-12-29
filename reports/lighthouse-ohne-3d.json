@@ -12,6 +12,7 @@
     "CLS": "0",
     "auffaellig": [
       "largest-contentful-paint",
+      "unused-css-rules",
       "is-crawlable",
       "network-dependency-tree-insight",
       "render-blocking-insight"
@@ -20,18 +21,19 @@
   {
     "seite": "geschichte",
     "geraet": "mobile",
-    "performance": 94,
+    "performance": 93,
     "barrierefreiheit": 100,
     "bestPractices": 100,
     "seo": 66,
     "FCP": "0.8 s",
     "LCP": "3.1 s",
-    "TBT": "30 ms",
+    "TBT": "140 ms",
     "CLS": "0",
     "auffaellig": [
       "largest-contentful-paint",
       "mainthread-work-breakdown",
       "is-crawlable",
+      "forced-reflow-insight",
       "image-delivery-insight",
       "lcp-discovery-insight",
       "network-dependency-tree-insight",
@@ -41,17 +43,19 @@
   {
     "seite": "qwasar",
     "geraet": "mobile",
-    "performance": 94,
+    "performance": 95,
     "barrierefreiheit": 100,
     "bestPractices": 100,
     "seo": 66,
-    "FCP": "1.1 s",
+    "FCP": "0.8 s",
     "LCP": "3.0 s",
-    "TBT": "20 ms",
+    "TBT": "40 ms",
     "CLS": "0.005",
     "auffaellig": [
       "largest-contentful-paint",
+      "mainthread-work-breakdown",
       "is-crawlable",
+      "forced-reflow-insight",
       "image-delivery-insight",
       "network-dependency-tree-insight",
       "render-blocking-insight"
@@ -69,6 +73,7 @@
     "TBT": "0 ms",
     "CLS": "0",
     "auffaellig": [
+      "unused-css-rules",
       "is-crawlable",
       "network-dependency-tree-insight",
       "render-blocking-insight"
@@ -101,10 +106,10 @@
     "barrierefreiheit": 100,
     "bestPractices": 100,
     "seo": 66,
-    "FCP": "0.2 s",
-    "LCP": "0.7 s",
+    "FCP": "0.3 s",
+    "LCP": "0.3 s",
     "TBT": "0 ms",
-    "CLS": "0",
+    "CLS": "0.007",
     "auffaellig": [
       "is-crawlable",
       "forced-reflow-insight",

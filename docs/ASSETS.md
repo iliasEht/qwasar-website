@@ -63,3 +63,15 @@ eingebunden über `@fontsource`. Es werden keine Schriften von fremden Servern g
 
 - Das Vorschaubild für geteilte Links (`public/og-image.jpg`) zeigt den neuen Riss, ist aber ohne Grafikkarte aufgenommen und deshalb grob. Auf einem echten Gerät neu aufnehmen.
 - Kein Ton: Die Seite spielt keine Audiodateien ab.
+
+## Nachtrag Inszenierung 2.1 – fehlende Einzelassets
+
+Diese Dateien würden die Darstellung verbessern. Bis sie vorliegen, gilt die jeweils genannte Übergangslösung.
+
+| Bedarf | Wofür | Übergangslösung |
+|---|---|---|
+| Design Sandra: Onboarding, Training, Ernährung (Zwischenstand und Tagesende) | Durchgehend goldene Produktwelt | Es existiert nur die Startansicht. Alle übrigen Ansichten sind bei gewähltem Design Sandra mit „gezeigt im Design Ilias“ beschriftet. Es wurden keine Ansichten nachgebaut oder umgefärbt. |
+| Ernährung in Ebenen: Hintergrund, Sternbild (leer bis voll, ideal als Bildfolge oder einzelne Sterne), Kalorienzeile, Zielstatus, Makros, Mahlzeiten | Sternbild Stern für Stern entwickeln, Zahlen passend mitzählen | Zwei vollständige Bildschirmfotos (36,35 % und 109,05 %). Nur der Bildstreifen mit dem Sternbild (34,6 %–59 % der Höhe) entwickelt sich weich von links nach rechts; Zahlen, Zielstatus, Makros und Mahlzeiten wechseln in einem Schritt als ganze Ansicht. |
+| Ernährungsansicht bei genau 100 % (ohne Überschreitung) | Neutraler Endzustand | Der Endzustand zeigt 3.555 von 3.260 kcal. Die Seite löst dabei keinen Belohnungseffekt aus. |
+| Modelliertes Drachenmodell mit Skelett und Animationen (glTF) | Filmreife Nahaufnahmen im Intro | Der Drache entsteht weiterhin im Code (Wellenbewegung vom Kopf zum Schweif, verzögerte Barteln, Mähne, Flügel). Für Nahaufnahmen in Kinoqualität reicht das nicht. |
+| Bildschirmaufnahmen der App als kurze Videos | Lebendige Displays | Standbilder. |

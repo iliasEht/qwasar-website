@@ -70,3 +70,34 @@ Bei Wiederaufnahme zuerst diese Datei lesen, dann `README.md`, `docs/ASSETS.md`,
 - Sportarten-Zeichnungen blieben unsichtbar; Partikelbahnen machten die Seite auf dem Handy breiter als den Bildschirm.
 - Kleine Bildschirme: Schaltflächen am Riss überlappten, Zeitstrahl ragte unter die Lese-Schaltfläche,
   Sternbilder im Querformat ragten aus dem Bild.
+
+---
+
+# Nachtrag: Inszenierung 2.1 (Animationen und cineastisches Erlebnis)
+
+Branch `claude/cinematic-upgrade`. `main` ist unverändert; `main` wird von Cloudflare automatisch veröffentlicht, deshalb liegt diese Arbeit bewusst nicht dort.
+
+## Umgesetzt
+- **Kameraführung** (`src/core/camera.ts`): Alle Szenen laufen über ein Kameragestell mit Trägheit (weiches Anfahren und Abbremsen), dezentem Mitgehen mit dem Mauszeiger und leichtem Nachgeben beim Scrollen. Die Scrollposition wird nie verändert.
+- **Intro**: Szenen 1 bis 4 laufen straffer (rund 6 Sekunden bis zur Energieentladung), der Riss entfaltet sich danach in Ruhe.
+- **Produktwelt**: eigener Auftritt je Abschnitt, gekoppelt an den Scrollweg und rückwärts lauffähig (`--in` je Abschnitt). Onboarding: Sterne entstehen und verbinden sich. Training: gerichtete Lichtlinien, leichte Sternstreckung, der Drache legt zu. Übersicht: die Ansichten nähern sich aus unterschiedlicher Tiefe. Schluss: das Smartphone zieht sich in die Tiefe zurück.
+- **Smartphone**: Rahmenlicht, das mit der Drehung wandert, Displayschein, weicher Schatten, Eröffnung in der Reihenfolge Umgebung, Silhouette, Display, Überschrift, Beschreibung, Schaltflächen.
+- **Designwechsel**: rund 1,5 Sekunden mit Sammeln, Lichtimpuls und neuer Farbwelt. In 3D wechseln Nebel, Galaxie, Gesteinsbrocken und der Drache (Gold). Ohne 3D wechseln alle Hintergrundebenen. Fehlende Sandra-Ansichten sind beschriftet.
+- **Ernährung**: Fehler behoben (keine gemischten Zahlen mehr). Nur der Streifen mit dem Sternbild entwickelt sich weich vom Schweif zum Kopf; Zahlen, Zielstatus, Makros und Mahlzeiten wechseln in einem Schritt. Der frühere Zielimpuls (goldener Ring, Drachenfigur) ist entfernt.
+- **Ohne 3D**: Hintergrund aus Nebeln, fernen und nahen Sternen und Staub, die sich beim Scrollen unterschiedlich schnell bewegen (`#backdrop`).
+- **Kleine Interaktionen**: Schaltflächen (Anheben, Lichtreflex, Druckfeedback), Reiter, Punktnavigation, FAQ, vergrößerte Ansicht.
+
+## Nicht verändert
+- Texte, Kapitel und Fakten der Geschichte; die Regie der Kapitel (`src/directors/story.ts`) bis auf die Kameraträgheit.
+- Der Drache bleibt prozedural (siehe `docs/ASSETS.md`).
+
+## Tests
+- Neu: `tests/cinematic.spec.ts` (C01–C07). Bestehende Tests angepasst, wo sie den entfernten Zielimpuls prüften.
+- Letzter vollständiger Durchlauf (alle Dateien, 15 Bildschirmgrößen): 80 bestanden, 0 fehlgeschlagen, 16 bewusst übersprungen. Danach folgten nur noch Stilkorrekturen (Eröffnung der Überschrift, Farben am Riss ohne 3D); `tests/site.spec.ts` und `tests/cinematic.spec.ts` liefen darauf erneut: 65 bestanden, 0 fehlgeschlagen.
+- Alles in emuliertem Chromium ohne Grafikkarte. Nicht geprüft: echte Geräte, Safari, Firefox, tatsächliche Bildrate.
+
+## Messungen (Lighthouse, Testversion, Software-Darstellung)
+- Mit 3D: Barrierefreiheit 100, Best Practices 100; Performance 53–69; LCP Handy 4,1 s (Riss), 1,1 s (Geschichte), 4,0 s (Qwasar), Desktop 0,3–1,0 s; CLS ≤ 0,007; Blockierzeit 0,9–15 s (die 3D-Szene wird hier vom Prozessor gerechnet).
+- Ohne 3D: Performance 93–100; LCP Handy 2,6–3,1 s, Desktop 0,3–0,7 s; CLS ≤ 0,007; Blockierzeit 0–140 ms.
+- Während der Arbeit gefunden und behoben: Die neuen Nebelebenen verschoben sich beim Start einmal (CLS 0,83).
+- Bildrate und INP wurden nicht gemessen; sie lassen sich hier nicht aussagekräftig bestimmen.

@@ -206,7 +206,7 @@ test.describe('Qwasar', () => {
       const sharp = await img.evaluate((el: HTMLImageElement) => ({ file: Number(/-(\d+)\.webp/.exec(el.currentSrc)?.[1]), need: el.getBoundingClientRect().width * devicePixelRatio }));
       expect(sharp.file).toBeGreaterThanOrEqual(Math.min(1206, sharp.need * 0.95));
       const m = await img.evaluate((el: HTMLImageElement) => {
-        const frame = el.parentElement!.getBoundingClientRect();
+        const fe = el.parentElement!, frame = { width: fe.offsetWidth, height: fe.offsetHeight };   // Layoutgröße, unabhängig von der Auftrittsbewegung
         return { src: el.currentSrc, natural: el.naturalWidth / el.naturalHeight, attr: el.width / el.height, box: frame.width / frame.height, fit: getComputedStyle(el).objectFit, alt: el.alt };
       });
       expect(m.src).toContain(name);
@@ -225,15 +225,14 @@ test.describe('Qwasar', () => {
     await pos(0.02);
     await expect.poll(nutri).toBe(0);
     await expect(page.locator('body')).not.toHaveClass(/nutri-full/);
-    await pos(0.4);
-    await expect.poll(nutri).toBeGreaterThan(0.2);
+    await pos(0.26);
+    await expect.poll(nutri).toBeGreaterThan(0.1);
     expect(await nutri()).toBeLessThan(1);
     await expect(page.locator('body')).not.toHaveClass(/nutri-full/);   // Zahlen wechseln erst am Ziel, nie doppelt lesbar
     await pos(0.9);
     await expect(page.locator('body')).toHaveClass(/nutri-full/);
     await expect.poll(nutri).toBe(1);
-    await expect(page.locator('body')).toHaveClass(/nutri-pulse/);
-    await expect(page.locator('body')).not.toHaveClass(/nutri-pulse/, { timeout: 10_000 });   // einmaliger Impuls
+    await expect(page.locator('body')).not.toHaveClass(/nutri-pulse/);   // kein Belohnungseffekt beim Überschreiten des Ziels
     await pos(0.05);
     await expect(page.locator('body')).not.toHaveClass(/nutri-full/);
     await expect.poll(nutri).toBe(0);

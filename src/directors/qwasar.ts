@@ -1,5 +1,5 @@
 import { baseState, PALETTE, type SceneState, type Viewport } from '../core/state';
-import { smooth, smoother, easeOut, clamp, lerp, mix3, pulse, type Vec3 } from '../core/math';
+import { smooth, smoother, easeOut, clamp, lerp, mix3, pulse, windowed, type Vec3 } from '../core/math';
 import { free, onScreen, sizeOf } from './common';
 
 /**
@@ -32,8 +32,10 @@ export interface QwasarInput {
   intro: number;
   /** 0 = Design „Ilias“ (Smaragd), 1 = Design „Sandra“ (Gold und Feuer). */
   theme: number;
-  /** Sekunden seit dem Erreichen des Tagesziels in der Ernährungsszene (−1 = kein Impuls). */
-  goalAge: number;
+  /** Sekunden seit dem letzten Designwechsel (−1 = kein Wechsel im Gang). */
+  themeAge: number;
+  /** Ernährungsszene: Nähe zum Abschnitt (0..1) und Entwicklung des Sternbilds (0..1). */
+  focus: number; nutri: number;
   time: number;
 }
 
@@ -49,12 +51,19 @@ export function qwasarState(q: QwasarInput, vp: Viewport): SceneState {
 
   // Farbwelt: hell und klar; „Sandra“ taucht alles in Gold, zum Schluss mischt sich Violett hinein.
   const th = q.theme;
-  let pal: [Vec3, Vec3, Vec3] = [mix3(PALETTE.qwA, PALETTE.fireA, th), mix3(PALETTE.qwB, PALETTE.fireB, th), mix3(PALETTE.qwC, PALETTE.fireC, th)];
+  // „Ilias“: Smaragd und Türkis mit violetten Nebeln. „Sandra“: Gold, Bernstein, dunkles Orange.
+  const ilB = mix3(PALETTE.qwB, [0.2, 0.09, 0.5], 0.5);
+  let pal: [Vec3, Vec3, Vec3] = [mix3(PALETTE.qwA, PALETTE.fireA, th), mix3(ilB, PALETTE.fireB, th), mix3(PALETTE.qwC, PALETTE.fireC, th)];
   pal = [mix3(pal[0], PALETTE.storyA, ret * 0.55), mix3(pal[1], PALETTE.storyB, ret * 0.75), mix3(pal[2], PALETTE.storyC, ret * 0.5)];
   s.env.colA = pal[0]; s.env.colB = pal[1]; s.env.colC = pal[2];
   const grow = lerp(a.grow, b.grow, k);
   s.env.nebula = 0.5 + 0.25 * grow; s.env.lift = 0.34 - 0.14 * ret;
   s.env.drift = [0, p * 2.2, 0];
+  // Räumliche Tiefe: vereinzelte Gesteinsbrocken zwischen Kamera und Galaxie; in der Ernährungsszene treten sie zurück.
+  s.field = { vis: 0.42 * (1 - 0.8 * q.focus) * smooth(clamp(intro * 2 - 0.6)), density: 0.14, hot: 0.5 * th, rise: 0 };
+  // Training: gerichtete Bewegung – die Sterne ziehen sich leicht in Flugrichtung, der Drache legt zu.
+  const drive = windowed(p, 2.45, 2.9, 3.1, 3.55);
+  s.env.warp = 0.05 * drive;
   s.cam.pos = [0, 0.4, 16]; s.cam.look = [0, 0.4, 0]; s.cam.fov = 42;
 
   const [fx, fy] = free(vp);
@@ -66,6 +75,7 @@ export function qwasarState(q: QwasarInput, vp: Viewport): SceneState {
   // Drache
   const d = s.dragon;
   d.tone = 1 - 0.6 * ret; d.maturity = 1;
+  d.warm = th * (1 - ret);
   const at = (st: Stop) => {
     const w = onScreen(s, vp, P ? st.x * 0.5 : fx + st.x, P ? 0.52 + st.y * 0.26 : fy + st.y, st.depth * (P ? 1.15 : 1));
     return { pos: w.pos, yaw: st.yaw + w.heading };
@@ -79,7 +89,8 @@ export function qwasarState(q: QwasarInput, vp: Viewport): SceneState {
   d.vis = P ? lerp(a.port, b.port, k) : 1;
   // Während der Produktdarstellung tritt er zurück: weniger Leuchtkraft, ruhiger.
   const quiet = clamp(p) * (1 - ret);
-  d.energy = 1 - 0.35 * quiet; d.lit = 1 - 0.22 * quiet;
+  d.energy = 1 - 0.35 * quiet + 0.25 * drive; d.lit = 1 - 0.22 * quiet;
+  d.speed += 0.5 * drive; d.flapRate += 0.25 * drive;
 
   // Erstes Bild: der Drache umkreist den Energiekern, aus dem das Smartphone entsteht.
   const hero = 1 - smooth(clamp(p / 0.7));
@@ -94,15 +105,27 @@ export function qwasarState(q: QwasarInput, vp: Viewport): SceneState {
     d.flapRate = lerp(d.flapRate, 0.7, hero); d.hold = lerp(d.hold, 0.2, hero);
     d.scale *= lerp(1, P ? 0.8 : 0.9, hero);
   }
-  s.core = { vis: (1 - smooth(clamp((intro - 0.55) / 0.3))) * smooth(clamp((intro - 0.08) / 0.3)), pos: hub.pos, scale: 1.1, col: mix3(PALETTE.mint, PALETTE.gold, th) };
+  if (intro < 1) s.core = { vis: (1 - smooth(clamp((intro - 0.55) / 0.3))) * smooth(clamp((intro - 0.08) / 0.3)), pos: hub.pos, scale: 1.1, col: mix3(PALETTE.mint, PALETTE.gold, th) };
 
-  // Erreichtes Tagesziel: ein kontrollierter Lichtimpuls, eine goldene Welle, eine kurze Figur des Drachen – dann wieder Ruhe.
-  if (q.goalAge >= 0 && q.goalAge < 5) {
-    const g = q.goalAge;
-    s.shock = { age: g, pos: hub.pos, power: 0.8, col: [...PALETTE.gold] };
-    const fl = Math.sin(clamp(g / 1.8) * Math.PI);
-    d.roll += smooth(clamp(g / 1.8)) * Math.PI * 2; d.pos[1] += fl * 1.2; d.energy += 0.6 * fl; d.sheen = clamp(g / 1.8);
-    s.env.lift += 0.1 * pulse(g, 0.1, 1.3); s.env.nebula += 0.15 * pulse(g, 0.1, 1.1);
+  // Ernährung: Der Raum wird dunkler und ruhiger, der Blick gehört dem Sternbild. Mit dem Sternbild hellt sich die
+  // Umgebung sanft und stetig auf – ohne Belohnungseffekt, denn ein überschrittenes Ziel ist kein Erfolgsmoment.
+  if (q.focus > 0) {
+    s.env.nebula *= 1 - 0.4 * q.focus * (1 - 0.5 * q.nutri);
+    s.env.lift -= 0.16 * q.focus * (1 - 0.6 * q.nutri);
+    s.env.stars = 1 - 0.3 * q.focus * (1 - q.nutri);
+    s.galaxy.vis *= 1 - 0.5 * q.focus * (1 - q.nutri);
+    d.energy -= 0.25 * q.focus * (1 - q.nutri);
+    s.cam.pos[2] -= 1.2 * q.focus;
+  }
+
+  // Designwechsel: Energie sammelt sich am Smartphone, ein Lichtimpuls breitet sich aus, die Farbwelt kippt.
+  if (q.themeAge >= 0 && q.themeAge < 3) {
+    const g = q.themeAge;
+    const col: Vec3 = th > 0.5 ? [...PALETTE.gold] : [...PALETTE.mint];
+    s.shock2 = { age: g - 0.22, pos: hub.pos, power: 0.75, col };
+    s.core = { vis: windowed(g, 0, 0.2, 0.3, 0.7) * 0.8, pos: hub.pos, scale: 0.9, col };
+    s.env.lift += 0.1 * pulse(g, 0.22, 1.2);
+    d.energy += 0.5 * pulse(g, 0.3, 1.0); d.sheen = g > 0.3 && g < 1.6 ? (g - 0.3) / 1.3 : -1;
   }
 
   // Zum Schluss: der Drache blickt in eine violette Galaxie, ein Portal zur Geschichte entsteht.

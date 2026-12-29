@@ -33,7 +33,7 @@ function appScreens(): Plugin {
               : '';
             return `<div class="phone-wrap"${theme ? ` data-for-theme="${theme}"` : ''}><div class="phone"${over ? ' data-flow' : ''}><div class="phone-body"><div class="phone-screen" style="aspect-ratio:${m.width}/${m.height}">`
               + img(name, attr(a, 'alt'), sizes, '', /\seager/.test(a)) + layers
-              + `</div><span class="phone-glare" aria-hidden="true"></span></div>${over ? '<span class="goal-ring" aria-hidden="true"></span>' : ''}</div>`
+              + `</div><span class="phone-glare" aria-hidden="true"></span></div></div>`
               + `<p class="shot-cap"><span class="proto">Designvorschau, Prototyp</span><button class="zoom" type="button" data-zoom="${name}"${over ? ` data-zoom-full="${over}"` : ''}>Ansicht vergrößern</button></p></div>`;
           })
           .replace(/<app-screen([^>]*)><\/app-screen>/g, (_m, a: string) => img(attr(a, 'name'), attr(a, 'alt'), attr(a, 'sizes')));

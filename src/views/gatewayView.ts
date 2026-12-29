@@ -59,7 +59,7 @@ export class GatewayView implements View {
 
   frame(dt: number, vp: Viewport): SceneState {
     // Ohne Grafik steht die Auswahl sofort bereit; mit Grafik läuft die Zeit erst, wenn sie sichtbar ist.
-    if (this.host.glFailed) this.t = INTRO_END; else if (this.host.glReady) this.t = Math.min(INTRO_END, this.t + dt);
+    if (this.host.glFailed) this.t = INTRO_END; else if (this.host.glReady) this.t = Math.min(INTRO_END, this.t + dt * (this.t < 8.6 ? 1.4 : 1));
     const ready = this.t >= READY_AT && !this.entering;
     const cl = document.body.classList;
     if (ready && !cl.contains('choice-ready')) { cl.add('choice-ready'); store.set('intro', '1'); }

@@ -20,6 +20,7 @@
 <body data-view="gateway">
   <a class="skip-link" href="#main">Zum Inhalt springen</a>
   <canvas id="stage" aria-hidden="true"></canvas>
+  <div id="backdrop" aria-hidden="true"><i class="bd-neb n1"></i><i class="bd-neb n2"></i><i class="bd-neb n3"></i><i class="bd-stars far"></i><i class="bd-stars near"></i><i class="bd-dust"></i></div>
   <div id="veil" aria-hidden="true"></div>
 
   <header class="site-nav" id="nav">
@@ -325,13 +326,13 @@
     <div id="qwasar" class="view" hidden>
       <!-- Das begleitende Smartphone (breite Bildschirme). Die Abschnitte enthalten dieselben Ansichten für schmale Bildschirme. -->
       <div class="device" id="device" role="group" aria-label="App-Ansicht (Designvorschau)">
+        <span class="device-shadow" aria-hidden="true"></span>
         <div class="orbiters" aria-hidden="true"></div>
         <div class="device-tilt">
           <div class="phone-body">
             <div class="phone-screen" data-stack></div>
             <span class="phone-glare" aria-hidden="true"></span>
           </div>
-          <span class="goal-ring" aria-hidden="true"></span>
         </div>
         <p class="device-cap"><span class="proto">Designvorschau, Prototyp</span><button class="zoom" type="button" data-zoom-current>Ansicht vergrößern</button></p>
       </div>
@@ -363,6 +364,11 @@
           </ul>
         </div>
         <figure class="shot"><app-phone name="onboarding" alt="Onboarding: Auswahl des persönlichen Ziels"></app-phone></figure>
+        <svg class="ob-stars" viewBox="0 0 600 600" aria-hidden="true" focusable="false">
+          <path pathLength="1" d="M70 150 L160 60 L300 40 L455 80 L540 190 L560 350 L480 500 L330 560 L170 520 L60 400 L70 150" />
+          <path pathLength="1" d="M160 60 L300 300 M455 80 L300 300 M560 350 L300 300 M330 560 L300 300 M60 400 L300 300 M70 150 L300 300" />
+          <g><circle cx="70" cy="150" r="5"/><circle cx="160" cy="60" r="4"/><circle cx="300" cy="40" r="6"/><circle cx="455" cy="80" r="4"/><circle cx="540" cy="190" r="5"/><circle cx="560" cy="350" r="4"/><circle cx="480" cy="500" r="6"/><circle cx="330" cy="560" r="4"/><circle cx="170" cy="520" r="5"/><circle cx="60" cy="400" r="4"/></g>
+        </svg>
       </section>
 
       <section class="q-section" id="designs" data-stop="designs" aria-labelledby="ds-title">
@@ -402,6 +408,7 @@
           </ul>
         </div>
         <figure class="shot"><app-phone name="training" alt="Trainingsansicht aus dem Prototyp"></app-phone></figure>
+        <span class="kinetic" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
       </section>
 
       <section class="q-section q-tall" id="ernaehrung" data-stop="nutrition" aria-labelledby="nu-title">

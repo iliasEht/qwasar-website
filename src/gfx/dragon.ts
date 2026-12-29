@@ -378,6 +378,11 @@ export class Dragon {
     u.uBelly.value.set(lerp(0.42, 0.86, 0.3 + 0.7 * m), lerp(0.66, 0.74, m), lerp(0.5, 0.36, m));
     u.uGold.value.set(0.96, 0.76, 0.36);
     u.uGlow.value.set(lerp(0.36, 0.3, d.tone), 1, lerp(0.8, 0.72, d.tone));
+    if (d.warm > 0) {
+      const w = d.warm, b = u.uBack.value, g = u.uGlow.value;
+      b.set(lerp(b.x, 0.36, w), lerp(b.y, 0.17, w), lerp(b.z, 0.03, w));
+      g.set(lerp(g.x, 1, w), lerp(g.y, 0.72, w), lerp(g.z, 0.34, w));
+    }
     u.uAmbA.value.set(env.colB[0] * 0.55 + env.colA[0] * 0.35 + 0.1, env.colB[1] * 0.55 + env.colA[1] * 0.35 + 0.11, env.colB[2] * 0.55 + env.colA[2] * 0.35 + 0.15);
     u.uAmbB.value.set(env.colA[0] * 0.35 + 0.03, env.colA[1] * 0.35 + 0.035, env.colA[2] * 0.35 + 0.06);
     u.uRim.value.set(env.colC[0] * 0.45 + u.uGlow.value.x * 0.55, env.colC[1] * 0.45 + 0.55, env.colC[2] * 0.45 + u.uGlow.value.z * 0.55);
