@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { NOISE } from './glsl';
 import type { SceneState } from '../core/state';
-import type { Quality } from '../core/quality';
+import { MOBILE, type Quality } from '../core/quality';
 
 const G_VERT = /* glsl */ `
 attribute float aR, aTh, aH, aBirth, aSeed; attribute vec3 aScatter;
@@ -77,7 +77,8 @@ export class Galaxy {
   private disposables: { dispose(): void }[] = [];
 
   constructor(scene: THREE.Scene, q: Quality) {
-    const n = q.galaxy;
+    const n = q.mobile ? Math.max(q.galaxy, MOBILE.high.galaxy) : q.galaxy;
+    this.count = n;
     const aR = new Float32Array(n), aTh = new Float32Array(n), aH = new Float32Array(n);
     const aBirth = new Float32Array(n), aSeed = new Float32Array(n), aScatter = new Float32Array(n * 3);
     let s = 4242;
@@ -101,6 +102,7 @@ export class Galaxy {
     this.gU = { uTime: { value: 0 }, uForm: { value: 1 }, uGrowth: { value: 0 }, uPx: { value: 1000 }, uVis: { value: 0 }, uWarm: { value: 0 } };
     const gm = new THREE.ShaderMaterial({ uniforms: this.gU, vertexShader: G_VERT, fragmentShader: G_FRAG, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true });
     const pts = new THREE.Points(g, gm);
+    this.pts = pts; this.setDetail(q.galaxy);
     pts.frustumCulled = false;
     this.group.add(pts);
     this.disposables.push(g, gm);
@@ -158,6 +160,10 @@ export class Galaxy {
     scene.add(this.group, this.halo);
     this.disposables.push(sg, sm, rg, dm, hg, hm);
   }
+
+  private count = 0; private pts!: THREE.Points;
+  /** Anzahl gezeichneter Galaxiepartikel ohne Neuaufbau ändern. */
+  setDetail(n: number) { this.pts.geometry.setDrawRange(0, Math.min(this.count, Math.round(n))); }
 
   /** Bildschirmposition und scheinbare Größe des Lochs (für die Lichtbeugung im Hintergrund). */
   readonly lens = new THREE.Vector3();

@@ -55,6 +55,7 @@ export class GatewayView implements View {
   }
   leave() { document.body.classList.remove('is-entering', 'choice-ready', 'intro-playing'); }
   goHash() { /* keine Abschnitte */ }
+  get busy() { const h = this.hover; return this.t < INTRO_END || !!this.entering || Math.abs(h.a - h.ta) + Math.abs(h.b - h.tb) > 0.01; }
   resize() { if (this.host.reduced) this.t = INTRO_END; }
 
   frame(dt: number, vp: Viewport): SceneState {

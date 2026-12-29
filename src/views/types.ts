@@ -22,4 +22,6 @@ export interface View {
   frame(dt: number, vp: Viewport): SceneState;
   goHash(hash: string): void;
   resize(): void;
+  /** Läuft gerade ein Ablauf, der jedes Bild braucht (Intro, Übergang, Nachlauf)? */
+  readonly busy?: boolean;
 }

@@ -624,3 +624,46 @@ body[data-theme='sandra'] .glyph { color: var(--accent); }
 @media (min-aspect-ratio: 85/100) { body[data-view='gateway'] { --n1: #00a873; --n2: #5a3bd6; } }
 /* Die Neigung liegt auf dem Behälter: so wandern die Linien schräg durchs Bild. */
 html.js body:not(.reduced) .kinetic { rotate: -14deg; scale: 1.3; }
+
+/* ───────── Mobile 1.0: Leistung, Scrollen, Stabilität ───────── */
+
+/* Die Zeichenfläche hat auf Touchgeräten die Höhe des größten sichtbaren Bereichs: Fahren die Browserleisten
+   ein oder aus, ändert sich ihre Größe nicht – sie muss nicht neu aufgebaut werden. */
+@media (pointer: coarse) { @supports (height: 100lvh) { #stage { height: 100lvh; bottom: auto; } } }
+
+/* Animationen laufen nur dort, wo sie zu sehen sind. */
+#qwasar .q-section:not(.is-near) *, #qwasar .q-section:not(.is-near) *::before, #qwasar .q-section:not(.is-near) *::after { animation-play-state: paused !important; }
+body.story-cine .chapter > .beat:not(.is-on) *, body.story-cine .chapter > .beat:not(.is-on) *::before, body.story-cine .chapter > .beat:not(.is-on) *::after { animation-play-state: paused !important; }
+
+/* Ernährung auf schmalen Bildschirmen: kurze Fixierung, wenn die Szene in den sichtbaren Bereich passt … */
+@media (max-width: 899.98px), (max-aspect-ratio: 849/1000) {
+  .q-tall { min-height: 150svh; }
+  .q-pin { padding-block: calc(var(--nav-h) + var(--sat) + 10px) 16px; gap: clamp(12px, 2svh, 24px); }
+  /* … sonst normaler Dokumentfluss ohne Fixierung: nichts wird abgeschnitten, das Scrollen bleibt unmittelbar. */
+  .q-tall.nutri-flow { min-height: 0; }
+  .q-tall.nutri-flow .q-pin { position: static; min-height: 0; padding-block: calc(var(--nav-h) + var(--sat) + 28px) clamp(48px, 9svh, 110px); gap: clamp(28px, 5svh, 56px); }
+  .q-tall.nutri-flow .q-pin .phone { --pw: min(64vw, 300px, 46svh); }
+}
+
+/* Touchgeräte: teure Filter entfallen, die Form bleibt. */
+@media (pointer: coarse) {
+  .glyph .star, .ob-stars circle { filter: none; }
+  @keyframes arrive { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
+  @keyframes arrive-h1 { from { opacity: 0.6; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  /* Bedienflächen mindestens 44 × 44 Pixel. */
+  .btn, .zoom, .menu-toggle, .faq button, .theme-card, .fan-btn, .ms { min-height: 44px; }
+  .zoom, .menu-toggle { min-width: 44px; }
+  .dots a { position: relative; }
+  .dots a::after { content: ''; position: absolute; inset: 50% auto auto 50%; width: 44px; height: 30px; translate: -50% -50%; }
+}
+
+/* Vergrößerte Ansicht: zuerst das ganze Bild im sichtbaren Bereich, Antippen zeigt die Originalgröße. */
+.lightbox { height: 100dvh; overscroll-behavior: contain; }
+.lightbox[open] { grid-template-rows: auto minmax(0, 1fr) auto; }
+.lightbox-scroll { width: 100%; min-height: 0; height: 100%; align-items: center; }
+.lightbox-scroll img { height: auto; width: auto; max-width: 100%; max-height: calc(100dvh - 132px - var(--sat) - var(--sab)); object-fit: contain; }
+.lightbox.is-zoomed .lightbox-scroll { align-items: start; }
+.lightbox.is-zoomed .lightbox-scroll img { max-height: none; max-width: none; height: auto; width: min(1206px, 190vw); }
+.lightbox-close { min-height: 44px; }
+/* Touchgeräte: Von den Sternen der Sportarten-Symbole funkelt nur jeder dritte (weniger gleichzeitige Animationen). */
+@media (pointer: coarse) { .is-drawn .glyph .star:not(:nth-child(3n)) { animation: none; } }

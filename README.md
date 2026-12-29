@@ -99,7 +99,7 @@ docs/                   ASSETS.md (Grafik: Stand und Grenzen), WAITLIST.md (Wart
   Zeitpunkte der Texte: Attribute `data-at`/`data-until` (Sekunden innerhalb des Kapitels) in `index.html`.
 - Reduzierte Bewegung oder fehlende 3D-Grafik: Die Geschichte erscheint als gut lesbarer Artikel mit Standbildern.
 - Übergänge zwischen Ansichten sind Überblendungen zweier Zustände oder der Portalflug in `app.ts`.
-- Zum Prüfen: `?gl=off` schaltet die 3D-Grafik ab, `?q=low|mid|high` erzwingt eine Qualitätsstufe.
+- Zum Prüfen: `?gl=off` schaltet die 3D-Grafik ab, `?q=low|mid|high` erzwingt eine Desktop-Qualitätsstufe, `?q=mobile-high|mobile-balanced|mobile-low` ein Smartphone-Profil, `?perf=1` blendet Bildrate, Profil und Auflösung ein. Stressabläufe für das Handy: `node scripts/mobile-check.mjs` (bei laufender Vorschau).
 
 ## Datenschutz
 

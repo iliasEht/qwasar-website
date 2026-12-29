@@ -101,3 +101,68 @@ Branch `claude/cinematic-upgrade`. `main` ist unverändert; `main` wird von Clou
 - Ohne 3D: Performance 93–100; LCP Handy 2,6–3,1 s, Desktop 0,3–0,7 s; CLS ≤ 0,007; Blockierzeit 0–140 ms.
 - Während der Arbeit gefunden und behoben: Die neuen Nebelebenen verschoben sich beim Start einmal (CLS 0,83).
 - Bildrate und INP wurden nicht gemessen; sie lassen sich hier nicht aussagekräftig bestimmen.
+
+# Nachtrag: Mobile 1.0 (Leistung und Stabilität auf dem Smartphone)
+
+Branch `claude/mobile-performance`. `main` ist unverändert und wird von Cloudflare automatisch veröffentlicht; diese Arbeit liegt deshalb bewusst nicht dort.
+Sicherung des Stands davor: Branch `sicherung/vor-mobile-1.0` (Commit `5cdb38c`, identisch mit `main` zum Zeitpunkt der Arbeit). Wiederherstellen: `git checkout sicherung/vor-mobile-1.0`.
+
+Alle Prüfungen liefen in emuliertem Chromium mit Software-Darstellung (SwiftShader). **Kein Test auf einem echten iPhone oder Android-Gerät, kein Safari, kein Firefox.**
+
+## Gefundene Ursachen
+- **Falsche Qualitätsstufe auf Smartphones.** Die automatische Wahl nahm bei fehlenden Angaben (iPhones melden keinen Arbeitsspeicher) ein starkes Gerät an. Ein Handy bekam so die Desktop-Stufen `mid` oder `high` mit Bloom und bis zu 26.000 Galaxiepartikeln. Mit erzwungenem `?q=high` lief die Seite hier mit 3 bis 4 Bildern je Sekunde. Das ist die wahrscheinlichste Hauptursache des Ruckelns, ließ sich aber nicht auf echter Hardware bestätigen.
+- **Zeitbasis.** `Math.min(0.05, …)` streckte bei niedriger Bildrate alle Abläufe (Intro bei 12-facher CPU-Drosselung: 10,5 s statt 7,5 s).
+- **76 Dauer-Animationen außerhalb des Bildes** (Sternfunkeln aller Abschnitte) liefen ständig.
+- **Stil-Neuberechnung der ganzen Seite je Bild.** `--sy` am `<html>` und `--nutri` am `<body>` machten bei jedem Scrollschritt alle Stile ungültig (8,5–10,9 ms Skript- und Stilzeit je Bild, gedrosselt 34–93 ms).
+- **Ernährung.** 230 Bildschirmhöhen Scrollweg bei fixiertem Inhalt; auf kleinen Geräten passte der Inhalt nicht in die Höhe, die Schaltfläche lag außerhalb.
+- **Browserleisten.** Jede Höhenänderung baute Zeichenfläche, Abschnittsmaße und Lichtlinien neu auf.
+- **Vergrößerte Ansicht.** Das Bild begann beschnitten; beim Schließen sprang die Seite.
+- **Navigation.** Nach einem Sprung über das Menü blendete sich die Leiste am Handy aus.
+
+## Umgesetzt
+- **Grafikprofile** (`src/core/quality.ts`): Desktop `high/mid/low` unverändert. Neu für Smartphones und Tablets: `mobile-high` (2.600 Sterne, 5.200 Galaxiepartikel, DPR ≤ 1,5), `mobile-balanced` (Standard: 1.600 / 3.200 / DPR ≤ 1,25), `mobile-low` (800 / 1.500 / DPR ≤ 1), alle ohne Bloom; dazu weiterhin die Fassung ohne 3D.
+- **Laufende Regelung** (`MobileGovernor`): misst echte Bildabstände in 2-Sekunden-Fenstern, senkt die Stufe nach anhaltender Überlastung, hebt sie erst nach 10 ruhigen Sekunden und nie über die Ausgangsstufe; als letzte Stufe schaltet sie auf die Fassung ohne 3D. Kein Neuladen, Scrollposition und Dimension bleiben. Der Stand gilt für die Sitzung.
+- **Zentrale Schleife** (`src/app/app.ts`): echte verstrichene Zeit, auf dem Handy rund 30 Bilder je Sekunde im Ruhezustand, bei reduzierter Bewegung nur bei Änderungen, im verborgenen Tab gar nicht.
+- **Animationen außerhalb des Bildes angehalten** (Abschnitte der Produktwelt, Kapitel der Geschichte).
+- **Scrollen**: CSS-Variablen nur noch am betroffenen Element; DOM wird nur bei tatsächlicher Änderung beschrieben; kein erzwungenes Layout mehr beim Designwechsel.
+- **Ernährung**: 150 statt 230 Bildschirmhöhen, wenn der Inhalt in die sichtbare Höhe passt; sonst normaler Seitenfluss ohne Fixierung. Die Entwicklung beginnt früher und folgt jeder Wischbewegung, vorwärts wie rückwärts. Alternativtexte folgen dem sichtbaren Stand. Desktop unverändert.
+- **Browserleisten**: Höhenänderungen unter 160 px bei gleicher Breite lösen keinen Neuaufbau aus; die Zeichenfläche nutzt die große Bildschirmhöhe.
+- **Vergrößerte Ansicht**: ganzes Bild zuerst sichtbar, Zoom per Antippen, Fokus und Scrollposition werden wiederhergestellt.
+- **Bedienflächen** mindestens 44 px; auf Touchgeräten keine Unschärfe- und Schattenfilter auf vielen kleinen Elementen.
+- **Navigation** bleibt nach einem Menüsprung sichtbar.
+- **Diagnose**: `?perf=1` zeigt Bildrate, Profil und Auflösung; `?q=mobile-high|mobile-balanced|mobile-low` erzwingt ein Profil.
+
+## Nicht verändert
+Texte, Kapitel, Geschichte, App-Bilder, beide Designs, Riss, Drache, Desktop-Stufen und -Layout, Warteliste und ihr Sperrzustand, rechtliche Seiten.
+
+## Messungen (Labor, emuliert 393 × 852, DPR 3, Touch, Software-Darstellung)
+Rohdaten: `reports/mobile-1.0/messungen.txt`. Vorher = Stand `5cdb38c`, nachher = dieser Branch, gleiche Maschine, gleicher Ablauf.
+
+| Messung | vorher | nachher |
+|---|---|---|
+| Ohne 3D, CPU 4× gedrosselt, Scrollen: Bilder je Sekunde | 7–18 | 49–56 |
+| Ohne 3D, CPU 4×: Bilder über 50 ms je Abschnitt | 21–32 | 0 |
+| Ohne 3D, CPU 4×: lange Aufgaben je Abschnitt | 20–34 | 0–1 |
+| Ohne 3D, CPU 4×: Skript- und Stilzeit je Bild | 34–93 ms | 6–7 ms |
+| Mit 3D, CPU 4×, Ruhe | 29 | 53 |
+| Mit 3D, CPU 4×, Scrollen | 20–24 | 24–26 |
+| Mit 3D, CPU 4×: Bilder über 100 ms | 0–5 | 0 |
+| Mit 3D, ungedrosselt, Ruhe / Scrollen | 48 / 44–46 | 60 / 40–51 |
+| Laufende Animationen (davon außerhalb des Bildes) | 77–90 (76–82) | 1–38 (0–5) |
+| Intro bis zur Auswahl bei CPU 1× / 6× / 12× | 7,9 / 8,3 / 10,5 s | 7,5 / 7,6 / 7,5 s |
+| Scrollweg Ernährung bei 393 × 852 | 1.960 px | rund 1.280 px |
+| Speicher (JS) nach 3 Minuten Dauerbetrieb | nicht gemessen | 4,9 → 6,0 MB, stabil |
+
+Einordnung: Mit 3D begrenzt hier die Software-Darstellung die Bildrate beim Scrollen; der Gewinn der neuen Profile gegenüber `mid`/`high` auf einem echten Handy ist damit nicht messbar. INP, Draw Calls und Werte echter Geräte wurden nicht gemessen.
+
+## Tests
+- Neu: `tests/mobile.spec.ts` (M01–M10) und `scripts/mobile-check.mjs` (Stressabläufe, Protokoll in `reports/mobile-1.0/stresstest.txt`).
+- Bildschirmgrößen ergänzt um 360 × 640, 375 × 667, 412 × 915, 820 × 1180 (jetzt 19 Größen).
+- Vollständiger Playwright-Durchlauf: 100 bestanden, 0 fehlgeschlagen, 24 bewusst übersprungen (laufen nur für eine Gerätegröße).
+- Die 40 Stressfälle: 39 bestanden (emuliert), 1 blockiert (33 Bildschirmtastatur: das Formular ist gesperrt und eine echte Tastatur lässt sich nicht emulieren). Fälle 21, 22, 24–26 sind durch M05, M06 und Test 22 abgedeckt.
+- Nicht getestet: echte Geräte, Safari/WebKit, Firefox, echte Browserleisten, echte Bildrate.
+
+## Offen
+- Prüfung auf dem echten Smartphone (das ist die eigentliche Abnahme).
+- Im Seitenfluss-Layout (kleine Geräte) ist die Ernährungsszene kürzer inszeniert als in der fixierten Fassung.
+- Neue Lighthouse-Messung steht aus.

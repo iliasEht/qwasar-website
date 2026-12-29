@@ -8,6 +8,7 @@ import { mountFaq } from './ui/faq';
 import { mountWaitlist } from './ui/waitlist';
 
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+let navHold = 0;
 document.documentElement.classList.add('js');
 mountGlyphs(document);
 mountDialogs();
@@ -26,6 +27,8 @@ document.addEventListener('click', (e) => {
   const url = new URL(a.href);
   const byPath: ViewName = url.pathname.replace(/\/+$/, '').endsWith('/geschichte') ? 'story' : url.pathname.replace(/\/+$/, '').endsWith('/qwasar') ? 'qwasar' : 'gateway';
   e.preventDefault();
+  // Nach einem Sprung über die Navigation bleibt sie sichtbar, bis der Besucher selbst weiterscrollt.
+  navHold = performance.now() + 1600;
   document.getElementById('menu')!.classList.remove('is-open');
   toggle.setAttribute('aria-expanded', 'false');
   if (portal) app.go(portal, { via: 'portal' });
@@ -39,6 +42,7 @@ const toggle = nav.querySelector<HTMLButtonElement>('.menu-toggle')!;
 let lastY = 0;
 window.addEventListener('scroll', () => {
   const y = window.scrollY;
+  if (performance.now() < navHold) { lastY = y; nav.classList.remove('is-hidden'); return; }
   if (Math.abs(y - lastY) < 8) return;
   const hide = y > lastY && y > 140 && !subnav.classList.contains('is-open') && !document.body.classList.contains('in-flight');
   nav.classList.toggle('is-hidden', hide);

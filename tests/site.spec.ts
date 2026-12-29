@@ -220,8 +220,16 @@ test.describe('Qwasar', () => {
 
   test('22 Ernährung füllt sich beim Scrollen, 23 und leert sich rückwärts wieder', async ({ page }) => {
     await open(page, '/qwasar');
-    const pos = (k: number) => page.evaluate((f) => { const s = document.getElementById('ernaehrung')!; window.scrollTo(0, s.offsetTop + (s.offsetHeight - innerHeight) * f); }, k);
-    const nutri = () => page.evaluate(() => parseFloat(document.body.style.getPropertyValue('--nutri')));
+    // Fixierte Szene: Anteil des Scrollwegs durch den Abschnitt. Ohne Fixierung (kleine Bildschirme): Anteil des Wegs,
+    // auf dem das Smartphone durch das Bild wandert.
+    const pos = (k: number) => page.evaluate((f) => {
+      const s = document.getElementById('ernaehrung')!;
+      if (!s.classList.contains('nutri-flow')) return window.scrollTo(0, s.offsetTop + (s.offsetHeight - innerHeight) * f);
+      const fig = s.querySelector<HTMLElement>('[data-nutri]')!;
+      const top = fig.getBoundingClientRect().top + window.scrollY, range = fig.offsetHeight * 0.5 + innerHeight * 0.3;
+      window.scrollTo(0, top - innerHeight * 0.72 - 30 + f * range * 1.3);
+    }, k);
+    const nutri = () => page.evaluate(() => parseFloat(document.getElementById('ernaehrung')!.style.getPropertyValue('--nutri')));
     await pos(0.02);
     await expect.poll(nutri).toBe(0);
     await expect(page.locator('body')).not.toHaveClass(/nutri-full/);

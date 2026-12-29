@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { NOISE } from './glsl';
 import type { SceneState } from '../core/state';
 import { PALETTE } from '../core/state';
-import type { Quality } from '../core/quality';
+import { MOBILE, type Quality } from '../core/quality';
 
 /**
  * Hintergrund: gestaffelte Nebel mit Staubbahnen, feine Sterne, Lichtstrahlen, Nebeldecke,
@@ -173,6 +173,14 @@ export class Sky {
   private bgU: Record<string, THREE.IUniform>;
   private stU: Record<string, THREE.IUniform>;
   private tmp = new THREE.Vector3();
+  private count = 0;
+
+  /** Detailstufe ohne Neuaufbau ändern: Anzahl gezeichneter Sterne und Oktaven des Nebels. */
+  setDetail(stars: number, oct: number) {
+    this.stars.geometry.setDrawRange(0, Math.min(this.count, Math.round(stars)));
+    const m = this.bg.material as THREE.ShaderMaterial;
+    if (m.defines!.OCT !== oct) { m.defines!.OCT = oct; m.needsUpdate = true; }
+  }
 
   constructor(scene: THREE.Scene, q: Quality) {
     const tri = new THREE.BufferGeometry();
@@ -191,7 +199,7 @@ export class Sky {
     };
     this.bg = new THREE.Mesh(tri, new THREE.ShaderMaterial({
       uniforms: this.bgU,
-      defines: { OCT: q.tier === 'high' ? 5 : q.tier === 'mid' ? 4 : 3 },
+      defines: { OCT: q.oct },
       vertexShader: 'void main(){ gl_Position = vec4(position.xy, 1.0, 1.0); }',
       fragmentShader: BG_FRAG, depthTest: false, depthWrite: false,
     }));
@@ -199,7 +207,9 @@ export class Sky {
     this.bg.renderOrder = -1000;
     scene.add(this.bg);
 
-    const n = q.stars;
+    // Smartphones: Platz für das höchste mobile Profil anlegen, gezeichnet wird der Anteil des aktuellen.
+    const n = q.mobile ? Math.max(q.stars, MOBILE.high.stars) : q.stars;
+    this.count = n;
     const pos = new Float32Array(n * 3), size = new Float32Array(n), seed = new Float32Array(n);
     let s = 1337;
     const rnd = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
@@ -224,6 +234,7 @@ export class Sky {
     this.stars.frustumCulled = false;
     this.stars.renderOrder = -900;
     scene.add(this.stars);
+    this.setDetail(q.stars, q.oct);
   }
 
   /** Weltposition → Koordinaten des Hintergrund-Shaders. */

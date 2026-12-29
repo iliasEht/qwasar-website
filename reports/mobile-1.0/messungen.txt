@@ -1,0 +1,43 @@
+# Labor: emuliertes Smartphone 393x852, DPR 3, Touch, Chromium mit Software-Darstellung (SwiftShader). Kein echtes Geraet.
+# Ohne CPU-Drosselung
+vorher-3D | ruhe         | fps  47.7 | med 17 | p95 33 | p99 33 | >50ms 0 | >100ms 0 | js/frame 2.6ms | longtasks 0 | anim 77 | offscreen 76 | q low | canvas 251x545 | heap 10MB
+vorher-3D | onboarding   | fps  44.2 | med 17 | p95 33 | p99 33 | >50ms 0 | >100ms 0 | js/frame 2.3ms | longtasks 0 | anim 85 | offscreen 81 | q low | canvas 216x468 | heap 10MB
+vorher-3D | training     | fps  46.4 | med 17 | p95 33 | p99 33 | >50ms 0 | >100ms 0 | js/frame 2.7ms | longtasks 0 | anim 84 | offscreen 5 | q low | canvas 216x468 | heap 10MB
+vorher-3D | ernaehrung   | fps  46.3 | med 17 | p95 33 | p99 50 | >50ms 1 | >100ms 0 | js/frame 3.2ms | longtasks 0 | anim 78 | offscreen 76 | q low | canvas 216x468 | heap 10MB
+vorher-3D | rueckwaerts  | fps  46.2 | med 17 | p95 33 | p99 33 | >50ms 0 | >100ms 0 | js/frame 3.0ms | longtasks 0 | anim 77 | offscreen 76 | q low | canvas 216x468 | heap 10MB
+vorher-ohne | ruhe         | fps  60.0 | med 17 | p95 17 | p99 17 | >50ms 0 | >100ms 0 | js/frame 1.1ms | longtasks 0 | anim 82 | offscreen 76 | q - | canvas 300x150 | heap 10MB
+vorher-ohne | onboarding   | fps  59.6 | med 17 | p95 17 | p99 17 | >50ms 0 | >100ms 0 | js/frame 8.7ms | longtasks 0 | anim 90 | offscreen 81 | q - | canvas 300x150 | heap 10MB
+vorher-ohne | training     | fps  59.0 | med 17 | p95 17 | p99 33 | >50ms 0 | >100ms 0 | js/frame 8.5ms | longtasks 0 | anim 89 | offscreen 5 | q - | canvas 300x150 | heap 10MB
+vorher-ohne | ernaehrung   | fps  49.5 | med 17 | p95 33 | p99 50 | >50ms 2 | >100ms 0 | js/frame 10.9ms | longtasks 0 | anim 83 | offscreen 76 | q - | canvas 300x150 | heap 10MB
+vorher-ohne | rueckwaerts  | fps  54.7 | med 17 | p95 33 | p99 33 | >50ms 0 | >100ms 0 | js/frame 10.5ms | longtasks 0 | anim 82 | offscreen 76 | q - | canvas 300x150 | heap 10MB
+nachher-3D | ruhe         | fps  60.0 | med 17 | p95 17 | p99 17 | >50ms 0 | >100ms 0 | js/frame 1.0ms | longtasks 0 | anim 1 | offscreen 0 | q mobile-low | canvas 235x511 | heap 10MB
+nachher-3D | onboarding   | fps  45.0 | med 17 | p95 33 | p99 33 | >50ms 0 | >100ms 0 | js/frame 2.3ms | longtasks 0 | anim 9 | offscreen 5 | q mobile-low | canvas 294x639 | heap 10MB
+nachher-3D | training     | fps  40.3 | med 17 | p95 33 | p99 33 | >50ms 0 | >100ms 0 | js/frame 2.7ms | longtasks 0 | anim 33 | offscreen 5 | q mobile-low | canvas 294x639 | heap 10MB
+nachher-3D | ernaehrung   | fps  45.9 | med 17 | p95 33 | p99 33 | >50ms 0 | >100ms 0 | js/frame 2.4ms | longtasks 0 | anim 2 | offscreen 0 | q mobile-low | canvas 235x511 | heap 10MB
+nachher-3D | rueckwaerts  | fps  51.2 | med 17 | p95 33 | p99 33 | >50ms 0 | >100ms 0 | js/frame 2.7ms | longtasks 0 | anim 1 | offscreen 0 | q mobile-low | canvas 235x511 | heap 10MB
+nachher-ohne | ruhe         | fps  60.0 | med 17 | p95 17 | p99 17 | >50ms 0 | >100ms 0 | js/frame 0.5ms | longtasks 0 | anim 6 | offscreen 0 | q - | canvas 300x150 | heap 10MB
+nachher-ohne | onboarding   | fps  60.0 | med 17 | p95 17 | p99 17 | >50ms 0 | >100ms 0 | js/frame 1.5ms | longtasks 0 | anim 14 | offscreen 5 | q - | canvas 300x150 | heap 10MB
+nachher-ohne | training     | fps  57.7 | med 17 | p95 17 | p99 33 | >50ms 0 | >100ms 0 | js/frame 2.1ms | longtasks 0 | anim 38 | offscreen 5 | q - | canvas 300x150 | heap 10MB
+nachher-ohne | ernaehrung   | fps  58.9 | med 17 | p95 17 | p99 33 | >50ms 0 | >100ms 0 | js/frame 1.4ms | longtasks 0 | anim 7 | offscreen 0 | q - | canvas 300x150 | heap 10MB
+nachher-ohne | rueckwaerts  | fps  58.7 | med 17 | p95 17 | p99 33 | >50ms 1 | >100ms 0 | js/frame 1.8ms | longtasks 0 | anim 6 | offscreen 0 | q - | canvas 300x150 | heap 10MB
+# Mit 4-facher CPU-Drosselung
+vorher  3D  cpu4x | ruhe         | fps  29.2 | med 33 | p95 50 | p99 50 | >50ms 2 | >100ms 0 | js/frame 11.5ms | longtasks 1 | anim 77 | offscreen 76 | q low | canvas 216x468 | heap 10MB
+vorher  3D  cpu4x | onboarding   | fps  24.0 | med 33 | p95 67 | p99 67 | >50ms 8 | >100ms 0 | js/frame 9.9ms | longtasks 10 | anim 85 | offscreen 81 | q low | canvas 216x468 | heap 10MB
+vorher  3D  cpu4x | training     | fps  21.6 | med 50 | p95 83 | p99 117 | >50ms 18 | >100ms 2 | js/frame 13.3ms | longtasks 15 | anim 84 | offscreen 5 | q low | canvas 216x468 | heap 10MB
+vorher  3D  cpu4x | ernaehrung   | fps  19.9 | med 50 | p95 100 | p99 133 | >50ms 18 | >100ms 5 | js/frame 14.9ms | longtasks 16 | anim 78 | offscreen 76 | q low | canvas 216x468 | heap 10MB
+vorher  3D  cpu4x | rueckwaerts  | fps  19.6 | med 50 | p95 83 | p99 117 | >50ms 18 | >100ms 2 | js/frame 16.6ms | longtasks 25 | anim 77 | offscreen 76 | q low | canvas 216x468 | heap 10MB
+vorher  ohne cpu4x | ruhe         | fps  59.7 | med 17 | p95 17 | p99 17 | >50ms 0 | >100ms 0 | js/frame 6.2ms | longtasks 0 | anim 82 | offscreen 76 | q - | canvas 300x150 | heap 10MB
+vorher  ohne cpu4x | onboarding   | fps  14.5 | med 67 | p95 100 | p99 117 | >50ms 31 | >100ms 2 | js/frame 46.7ms | longtasks 34 | anim 88 | offscreen 79 | q - | canvas 300x150 | heap 10MB
+vorher  ohne cpu4x | training     | fps  17.5 | med 67 | p95 117 | p99 133 | >50ms 32 | >100ms 5 | js/frame 33.9ms | longtasks 32 | anim 89 | offscreen 5 | q - | canvas 300x150 | heap 10MB
+vorher  ohne cpu4x | ernaehrung   | fps   8.8 | med 100 | p95 200 | p99 283 | >50ms 28 | >100ms 16 | js/frame 78.5ms | longtasks 28 | anim 83 | offscreen 76 | q - | canvas 300x150 | heap 10MB
+vorher  ohne cpu4x | rueckwaerts  | fps   7.2 | med 117 | p95 217 | p99 267 | >50ms 21 | >100ms 17 | js/frame 92.7ms | longtasks 20 | anim 88 | offscreen 82 | q - | canvas 300x150 | heap 10MB
+nachher 3D  cpu4x | ruhe         | fps  52.7 | med 17 | p95 33 | p99 33 | >50ms 0 | >100ms 0 | js/frame 3.2ms | longtasks 0 | anim 1 | offscreen 0 | q mobile-low | canvas 294x639 | heap 10MB
+nachher 3D  cpu4x | onboarding   | fps  25.5 | med 33 | p95 50 | p99 67 | >50ms 9 | >100ms 0 | js/frame 10.1ms | longtasks 11 | anim 9 | offscreen 5 | q mobile-low | canvas 294x639 | heap 10MB
+nachher 3D  cpu4x | training     | fps  23.7 | med 50 | p95 67 | p99 67 | >50ms 10 | >100ms 0 | js/frame 11.1ms | longtasks 17 | anim 33 | offscreen 5 | q mobile-low | canvas 235x511 | heap 10MB
+nachher 3D  cpu4x | ernaehrung   | fps  25.9 | med 33 | p95 50 | p99 67 | >50ms 8 | >100ms 0 | js/frame 10.2ms | longtasks 5 | anim 2 | offscreen 0 | q mobile-low | canvas 235x511 | heap 10MB
+nachher 3D  cpu4x | rueckwaerts  | fps  24.4 | med 33 | p95 67 | p99 83 | >50ms 11 | >100ms 0 | js/frame 13.3ms | longtasks 10 | anim 1 | offscreen 0 | q mobile-low | canvas 235x511 | heap 10MB
+nachher ohne cpu4x | ruhe         | fps  60.0 | med 17 | p95 17 | p99 17 | >50ms 0 | >100ms 0 | js/frame 1.4ms | longtasks 0 | anim 6 | offscreen 0 | q - | canvas 300x150 | heap 10MB
+nachher ohne cpu4x | onboarding   | fps  56.0 | med 17 | p95 33 | p99 50 | >50ms 0 | >100ms 0 | js/frame 6.3ms | longtasks 0 | anim 14 | offscreen 5 | q - | canvas 300x150 | heap 10MB
+nachher ohne cpu4x | training     | fps  50.8 | med 17 | p95 33 | p99 33 | >50ms 0 | >100ms 0 | js/frame 7.1ms | longtasks 1 | anim 38 | offscreen 5 | q - | canvas 300x150 | heap 10MB
+nachher ohne cpu4x | ernaehrung   | fps  49.2 | med 17 | p95 33 | p99 34 | >50ms 0 | >100ms 0 | js/frame 6.3ms | longtasks 0 | anim 7 | offscreen 0 | q - | canvas 300x150 | heap 10MB
+nachher ohne cpu4x | rueckwaerts  | fps  53.4 | med 17 | p95 33 | p99 33 | >50ms 0 | >100ms 0 | js/frame 7.2ms | longtasks 0 | anim 6 | offscreen 0 | q - | canvas 300x150 | heap 10MB

@@ -34,6 +34,17 @@ export class QwasarView implements View {
   private index = -1;
   private pointer = { x: 0, y: 0, sx: 0, sy: 0 };
   private nutriV = '';
+  private near: boolean[] = [];
+  private shiftRaf = 0;
+  private wide = false;
+  /** Ernährung auf schmalen Bildschirmen: passt die Szene nicht in den sichtbaren Bereich, läuft sie im normalen Dokumentfluss. */
+  private nutriFlow = false;
+  private nutriSec = this.el.querySelector<HTMLElement>('#ernaehrung')!;
+  private nutriPin = this.nutriSec.querySelector<HTMLElement>('.q-pin')!;
+  private nutriFig = this.nutriSec.querySelector<HTMLElement>('[data-nutri]')!;
+  private figTop = 0; private figH = 0;
+  private nutriAlt: { base: HTMLImageElement | null; rest: HTMLImageElement | null; a: string; b: string } = { base: null, rest: null, a: '', b: '' };
+  private vars = new Map<string, string>();
 
   constructor(private host: Host) {
     // Begleitendes Smartphone: dieselben Bilder wie in den Abschnitten, übereinander gestapelt.
@@ -59,10 +70,12 @@ export class QwasarView implements View {
       if (t !== this.theme) {
         // Übergang (ca. 1,5 s): Sammeln, Lichtimpuls, Farbwelt. Ein erneuter Wechsel währenddessen kehrt ihn sauber um.
         this.themeAt = this.time;
+        // Neustart der Übergangsanimation ohne erzwungene Layoutberechnung: Klasse entfernen, im nächsten Bild setzen.
         const cl = document.body.classList;
-        cl.remove('theme-shift'); void document.body.offsetWidth; cl.add('theme-shift');
-        window.clearTimeout(this.shiftTimer);
-        this.shiftTimer = window.setTimeout(() => cl.remove('theme-shift'), 1700);
+        cl.remove('theme-shift');
+        cancelAnimationFrame(this.shiftRaf); window.clearTimeout(this.shiftTimer);
+        this.shiftRaf = requestAnimationFrame(() => { if (this.active) cl.add('theme-shift'); });
+        this.shiftTimer = window.setTimeout(() => cl.remove('theme-shift'), 1750);
       }
       this.theme = t; document.body.dataset.theme = t;
       radios.forEach((r) => { const on = r.dataset.theme === t; r.setAttribute('aria-checked', String(on)); r.tabIndex = on ? 0 : -1; if (on && focus) r.focus(); });
@@ -78,6 +91,11 @@ export class QwasarView implements View {
     const toggle = this.el.querySelector<HTMLButtonElement>('.nutri-toggle');
     toggle?.addEventListener('click', () => { this.setFull(!this.full); toggle.textContent = this.full ? 'Zwischenstand zeigen' : 'Tagesende zeigen'; });
 
+    const fig = this.nutriFig;
+    this.nutriAlt.base = fig.querySelector<HTMLImageElement>('img:not(.nutri-band):not(.nutri-rest)');
+    this.nutriAlt.rest = fig.querySelector<HTMLImageElement>('img.nutri-rest');
+    this.nutriAlt.a = this.nutriAlt.base?.alt ?? ''; this.nutriAlt.b = this.nutriAlt.rest?.alt ?? '';
+    if (this.nutriAlt.rest) this.nutriAlt.rest.alt = '';
     new ResizeObserver(() => this.measure()).observe(this.el);
     window.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') { this.pointer.x = e.clientX / window.innerWidth - 0.5; this.pointer.y = e.clientY / window.innerHeight - 0.5; } }, { passive: true });
   }
@@ -87,16 +105,31 @@ export class QwasarView implements View {
 
   private measure() {
     if (!this.active) return;
+    const wide = window.innerWidth >= 900 && window.innerWidth / window.innerHeight >= 0.85;
+    this.wide = wide;
+    this.deviceOn = wide && !this.host.reduced;
+    const cl = document.body.classList;
+    cl.toggle('device-on', this.deviceOn);
+    cl.toggle('nutri-static', this.host.reduced);
+    // Ernährung: Passt die fixierte Szene nicht vollständig in den sichtbaren Bereich (kleine Bildschirme, große Schrift),
+    // wird sie nicht fixiert. Gemessen wird die natürliche Höhe des Inhalts gegen die kleinste sichtbare Höhe.
+    if (!wide && !this.host.reduced) {
+      this.nutriSec.classList.remove('nutri-flow');
+      const room = Math.min(window.innerHeight, document.documentElement.clientHeight);
+      const need = [...this.nutriPin.children].reduce((h, c) => h + (c as HTMLElement).offsetHeight, 0) + parseFloat(getComputedStyle(this.nutriPin).paddingTop) + parseFloat(getComputedStyle(this.nutriPin).paddingBottom) + 24;
+      this.nutriFlow = need > room;
+    } else this.nutriFlow = false;
+    this.nutriSec.classList.toggle('nutri-flow', this.nutriFlow);
     const y = window.scrollY;
     this.tops = this.sections.map((s) => s.getBoundingClientRect().top + y);
     this.heights = this.sections.map((s) => s.offsetHeight);
-    const wide = window.innerWidth >= 900 && window.innerWidth / window.innerHeight >= 0.85;
-    this.deviceOn = wide && !this.host.reduced;
-    document.body.classList.toggle('device-on', this.deviceOn);
-    document.body.classList.toggle('nutri-static', this.host.reduced);
-    // Partikelbahnen und Sportarten-Kreis hängen von der Größe des Smartphones ab.
+    let ft = 0;
+    for (let e: HTMLElement | null = this.nutriFig; e && e !== document.body; e = e.offsetParent as HTMLElement | null) ft += e.offsetTop;
+    this.figTop = ft; this.figH = this.nutriFig.offsetHeight;
+    // Partikelbahnen und Sportarten-Kreis hängen von der Breite des Smartphones ab – nur bei Änderung neu aufbauen.
     this.el.querySelectorAll<HTMLElement>('.flow').forEach((f) => {
-      const w = f.parentElement!.offsetWidth; if (!w) return;
+      const w = f.parentElement!.offsetWidth; if (!w || f.dataset.w === String(w)) return;
+      f.dataset.w = String(w);
       const h = w * 2.1, cx = 1.2 * w, cy = 0.3 * h + 0.45 * h;
       f.innerHTML = Array.from({ length: 10 }, (_, i) => {
         const left = i % 2 === 0, x0 = left ? 0.05 * w : 2.35 * w, y0 = (0.1 + 0.16 * i) * h;
@@ -104,8 +137,9 @@ export class QwasarView implements View {
         return `<i style="--d:${(i * 0.09).toFixed(2)};offset-path:path('M ${x0.toFixed(0)} ${y0.toFixed(0)} Q ${mx.toFixed(0)} ${my.toFixed(0)} ${cx.toFixed(0)} ${cy.toFixed(0)}')"></i>`;
       }).join('');
     });
-    const pw = this.tilt.offsetWidth;
-    if (pw) {
+    const pw = this.deviceOn ? this.tilt.offsetWidth : 0;
+    if (pw && pw !== this.orbW) {
+      this.orbW = pw;
       const orb = this.device.querySelector<HTMLElement>('.orbiters')!;
       orb.querySelectorAll<HTMLElement>('li').forEach((li, i) => {
         const side = i < 3 ? -1 : 1, row = (i % 3) - 1;
@@ -125,6 +159,11 @@ export class QwasarView implements View {
     if (full === this.full) return;
     this.full = full;
     document.body.classList.toggle('nutri-full', full);
+    // Beschreibungen folgen dem sichtbaren Stand.
+    const n = this.nutriAlt;
+    if (n.base) n.base.alt = full ? '' : n.a;
+    if (n.rest) n.rest.alt = full ? n.b : '';
+    if (this.shown === 'nutrition-50') this.device.setAttribute('aria-label', `App-Ansicht (Designvorschau): ${SCREENS[full ? 'nutrition-100' : 'nutrition-50'].label}`);
   }
 
   private show(name: ScreenName) {
@@ -146,13 +185,15 @@ export class QwasarView implements View {
     const cl = document.body.classList;
     window.clearTimeout(this.arriveTimer);
     if (!this.host.reduced && !hash) { cl.add('q-arrive'); this.arriveTimer = window.setTimeout(() => cl.remove('q-arrive'), 2600); }
-    this.ins = [];
+    this.ins = []; this.near = []; this.vars.clear(); this.nutriV = '';
     window.scrollTo(0, 0);
     this.measure();
     if (hash) this.goHash(hash, true);
   }
   leave() {
     this.active = false;
+    cancelAnimationFrame(this.shiftRaf); window.clearTimeout(this.shiftTimer); window.clearTimeout(this.arriveTimer);
+    this.setFull(false);
     document.body.classList.remove('device-on', 'nutri-full', 'nutri-static', 'theme-shift', 'q-arrive');
     delete document.body.dataset.theme;
     this.full = false; this.themeAt = -1;
@@ -162,6 +203,11 @@ export class QwasarView implements View {
     if (target && this.el.contains(target)) target.scrollIntoView({ behavior: instant || this.host.reduced ? 'auto' : 'smooth' });
   }
   resize() { this.measure(); }
+  private orbW = 0;
+  /** Eröffnung oder Designwechsel laufen: jedes Bild zeichnen. */
+  get busy() { return this.intro < 1 || (this.themeK > 0 && this.themeK < 1) || (this.themeAt >= 0 && this.time - this.themeAt < 3); }
+  /** CSS-Variable nur schreiben, wenn sich ihr Wert geändert hat. */
+  private put(key: string, v: string) { if (this.vars.get(key) !== v) { this.vars.set(key, v); this.device.style.setProperty(key, v); } }
 
   frame(dt: number, vp: Viewport): SceneState {
     this.time += dt;
@@ -190,13 +236,21 @@ export class QwasarView implements View {
     let nutri = 0;
     // Ernährung: Der Scrollweg durch den Abschnitt füllt das Sternbild; rückwärts leert es sich wieder.
     if (!this.host.reduced) {
-      const k = clamp((y - this.tops[4]) / Math.max(1, this.heights[4] - vh));
-      nutri = smooth(invLerp(0.1, 0.62, k));
+      if (this.nutriFlow) {
+        // Ohne Fixierung: Das Sternbild entwickelt sich, während das Smartphone durch das Bild wandert –
+        // jede Wischbewegung verändert es sichtbar, rückwärts läuft es zurück.
+        nutri = smooth(invLerp(this.figTop - vh * 0.72, this.figTop + this.figH * 0.5 - vh * 0.42, y));
+      } else {
+        const k = clamp((y - this.tops[4]) / Math.max(1, this.heights[4] - vh));
+        // Schmale Bildschirme: kurze Fixierung, die Entwicklung füllt fast den ganzen Weg aus.
+        nutri = this.wide ? smooth(invLerp(0.1, 0.62, k)) : smooth(invLerp(0.02, 0.86, k));
+      }
       // Die Zahlen wechseln in einem Schritt, sobald das Sternbild überwiegend entwickelt ist (rückwärts ebenso).
       this.setFull(nutri > 0.55);
     } else nutri = this.full ? 1 : 0;
     const nv = nutri.toFixed(3);
-    if (nv !== this.nutriV) { this.nutriV = nv; document.body.style.setProperty('--nutri', nv); }
+    // Nur an den beiden Stellen setzen, die den Wert brauchen – nicht an der ganzen Seite.
+    if (nv !== this.nutriV) { this.nutriV = nv; this.nutriSec.style.setProperty('--nutri', nv); if (this.deviceOn) this.device.style.setProperty('--nutri', nv); }
     const focus = smooth(invLerp(3.55, 3.95, p)) * (1 - smooth(invLerp(4.5, 4.85, p)));
 
     // Fortschritt jedes Abschnitts beim Eintritt ins Bild (0 = Oberkante am unteren Bildrand, 1 = angekommen):
@@ -205,7 +259,7 @@ export class QwasarView implements View {
       const v = clamp((y + vh - this.tops[n]) / (vh * 0.82));
       const near = y + vh * 1.3 > this.tops[n] && y - vh * 0.3 < this.tops[n] + this.heights[n];
       if (Math.abs(v - (this.ins[n] ?? -1)) > 0.004) { this.ins[n] = v; this.sections[n].style.setProperty('--in', v.toFixed(3)); }
-      this.sections[n].classList.toggle('is-near', near);
+      if (near !== this.near[n]) { this.near[n] = near; this.sections[n].classList.toggle('is-near', near); }
     }
 
     if (this.deviceOn) {
@@ -219,20 +273,21 @@ export class QwasarView implements View {
       const ry = lerp(a[0], b[0], k) + pt.sx * 8 + Math.sin(this.time * 0.5) * 1.6 - (1 - inn) * 70;
       const rx = lerp(a[1], b[1], k) - pt.sy * 6 + Math.cos(this.time * 0.4) * 1;
       const st = this.device.style;
-      st.setProperty('--ry', `${ry.toFixed(2)}deg`); st.setProperty('--rx', `${rx.toFixed(2)}deg`); st.setProperty('--rz', `${lerp(a[2], b[2], k).toFixed(2)}deg`);
-      st.setProperty('--sc', (lerp(a[3], b[3], k) * (0.7 + 0.3 * inn)).toFixed(3));
-      st.setProperty('--ty', `${(Math.sin(this.time * 0.7) * 5).toFixed(1)}px`);
-      st.setProperty('--glare', `${(50 + ry * 2.2).toFixed(1)}%`);
+      this.put('--ry', `${ry.toFixed(2)}deg`); this.put('--rx', `${rx.toFixed(2)}deg`); this.put('--rz', `${lerp(a[2], b[2], k).toFixed(2)}deg`);
+      this.put('--sc', (lerp(a[3], b[3], k) * (0.7 + 0.3 * inn)).toFixed(3));
+      this.put('--ty', `${(Math.sin(this.time * 0.7) * 5).toFixed(1)}px`);
+      this.put('--glare', `${(50 + ry * 2.2).toFixed(1)}%`);
       // Nach der Ernährung zieht sich das Smartphone in die Tiefe zurück und übergibt an die Übersicht.
       const away = smooth(invLerp(4.5, 4.9, p));
       const o = inn * (1 - away);
-      st.setProperty('--tz', `${(-420 * away - 260 * (1 - inn)).toFixed(0)}px`);
-      st.setProperty('--lit', smooth(clamp(this.intro * 5 - 0.9)).toFixed(3));
-      st.setProperty('--shx', `${(-ry * 1.4).toFixed(1)}px`);
-      st.setProperty('--dev-o', o.toFixed(3));
-      st.visibility = o < 0.01 ? 'hidden' : 'visible';
-      st.setProperty('--tr-o', (smooth(invLerp(2.5, 2.8, p)) * (1 - smooth(invLerp(3.32, 3.5, p)))).toFixed(3));
-      st.setProperty('--tk', smooth(invLerp(2.86, 3.2, p)).toFixed(3));
+      this.put('--tz', `${(-420 * away - 260 * (1 - inn)).toFixed(0)}px`);
+      this.put('--lit', smooth(clamp(this.intro * 5 - 0.9)).toFixed(3));
+      this.put('--shx', `${(-ry * 1.4).toFixed(1)}px`);
+      this.put('--dev-o', o.toFixed(3));
+      const vis = o < 0.01 ? 'hidden' : 'visible';
+      if (st.visibility !== vis) st.visibility = vis;
+      this.put('--tr-o', (smooth(invLerp(2.5, 2.8, p)) * (1 - smooth(invLerp(3.32, 3.5, p)))).toFixed(3));
+      this.put('--tk', smooth(invLerp(2.86, 3.2, p)).toFixed(3));
     }
     return qwasarState({ p, intro: this.intro, theme: this.themeK, themeAge: this.themeAt < 0 ? -1 : this.time - this.themeAt, focus, nutri, time: this.time }, vp);
   }

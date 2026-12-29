@@ -8,7 +8,7 @@ import type { Host, View, Via } from './types';
 
 /** Bildschirmhöhe in Pixeln je Sekunde Erzählzeit: Die Geschichte folgt ausschließlich dem Scrollen des Besuchers. */
 const PPS = 80;
-interface Beat { el: HTMLElement; at: number; until: number; on: boolean }
+interface Beat { el: HTMLElement; at: number; until: number; on: boolean; o: string; live: boolean }
 
 /** „Meine Geschichte“: filmische Fassung (Scrollen steuert die Zeit) oder ruhige Lesefassung (reduzierte Bewegung, ohne 3D). */
 export class StoryView implements View {
@@ -29,7 +29,7 @@ export class StoryView implements View {
     this.el.querySelectorAll<HTMLElement>('.chapter').forEach((sec) => {
       const base = CHAPTERS[Number(sec.dataset.chapter)].t;
       sec.querySelectorAll<HTMLElement>('[data-at]').forEach((el) => {
-        this.beats.push({ el, at: base + Number(el.dataset.at), until: base + Number(el.dataset.until), on: false });
+        this.beats.push({ el, at: base + Number(el.dataset.at), until: base + Number(el.dataset.until), on: false, o: '', live: false });
       });
     });
     this.stars.innerHTML = CONSTELLATIONS.map((c) => `<li>${glyph(c.id)}<span>${c.label}</span>${c.goal ? `<span class="goal">${c.goal}</span>` : ''}</li>`).join('');
@@ -75,7 +75,7 @@ export class StoryView implements View {
       const keep = Math.max(0, this.chapter);
       this.cine = cine;
       document.body.classList.toggle('story-cine', cine && this.active);
-      if (!cine) { this.beats.forEach((b) => { b.on = false; b.el.classList.remove('is-on', 'is-live'); b.el.style.opacity = ''; }); this.stars.classList.remove('is-on'); this.stars.style.opacity = ''; this.starItems.forEach((li) => { li.classList.add('is-drawn'); li.style.left = li.style.top = ''; }); }
+      if (!cine) { this.beats.forEach((b) => { b.on = false; b.o = ''; b.live = false; b.el.classList.remove('is-on', 'is-live'); b.el.style.opacity = ''; }); this.stars.classList.remove('is-on'); this.stars.style.opacity = ''; this.starItems.forEach((li) => { li.classList.add('is-drawn'); li.style.left = li.style.top = ''; }); }
       else this.starItems.forEach((li) => li.classList.remove('is-drawn'));
       if (this.active && !force) this.jump(keep, false);
     }
@@ -93,7 +93,7 @@ export class StoryView implements View {
   }
 
   enter(_via: Via, hash: string) {
-    this.active = true; this.chapter = -1;
+    this.active = true; this.chapter = -1; this.readY = -1; this.drawn = -1;
     this.layout(true);
     const i = CHAPTERS.findIndex((c) => '#' + c.id === hash);
     if (i > 0) this.jump(i, false); else { window.scrollTo(0, 0); this.t = 0; }
@@ -109,6 +109,9 @@ export class StoryView implements View {
     if (i >= 0) this.jump(i);
   }
   resize() { if (this.active) this.layout(); }
+  /** Die Erzählzeit läuft dem Scrollen weich nach; solange sie nachläuft, wird jedes Bild gezeichnet. */
+  get busy() { return this.cine && Math.abs(clamp(window.scrollY / PPS, 0, STORY_END) - this.t) > 0.004; }
+  private readY = -1; private drawn = -1;
 
   private setChapter(i: number) {
     if (i === this.chapter) return;
@@ -128,9 +131,14 @@ export class StoryView implements View {
   frame(dt: number, vp: Viewport): SceneState {
     if (!this.cine) {
       // Lesefassung: Das Kapitel in der Bildmitte bestimmt ein ruhiges Standbild im Hintergrund.
-      let i = 0;
-      const mid = window.innerHeight * 0.4;
-      CHAPTERS.forEach((c, n) => { const r = document.getElementById(c.id)!.getBoundingClientRect(); if (r.top < mid) i = n; });
+      let i = Math.max(0, this.chapter);
+      // Positionen nur lesen, wenn sich die Scrollposition geändert hat.
+      const y = Math.round(window.scrollY);
+      if (y !== this.readY || this.chapter < 0) {
+        this.readY = y; i = 0;
+        const mid = window.innerHeight * 0.4;
+        CHAPTERS.forEach((c, n) => { const r = document.getElementById(c.id)!.getBoundingClientRect(); if (r.top < mid) i = n; });
+      }
       if (i !== this.chapter && this.chapter >= 0) this.host.cut();
       this.setChapter(i);
       this.t = STILLS[i];
@@ -146,14 +154,16 @@ export class StoryView implements View {
     for (const b of this.beats) {
       const o = Math.min(invLerp(b.at, b.at + 0.6, t), 1 - invLerp(b.until - 0.5, b.until, t));
       const on = o > 0.002;
-      if (on !== b.on) { b.on = on; b.el.classList.toggle('is-on', on); if (!on) { b.el.style.opacity = '0'; b.el.classList.remove('is-live'); } }
+      if (on !== b.on) { b.on = on; b.el.classList.toggle('is-on', on); if (!on) { b.el.style.opacity = b.o = '0'; b.live = false; b.el.classList.remove('is-live'); } }
       if (on) {
-        b.el.style.opacity = o.toFixed(3);
-        b.el.classList.toggle('is-live', o > 0.6);
+        // Nur schreiben, was sich geändert hat.
+        const os = o.toFixed(2), live = o > 0.6;
+        if (os !== b.o) { b.o = os; b.el.style.opacity = os; }
+        if (live !== b.live) { b.live = live; b.el.classList.toggle('is-live', live); }
         if (b.el === this.stars) {
           // Die Sternbilder erscheinen nacheinander, so wie der Stern sich in der Szene teilt.
-          const k = (t - b.at) / 9;
-          this.starItems.forEach((li, i) => li.classList.toggle('is-drawn', k > (i + 0.4) / this.starItems.length));
+          const k = (t - b.at) / 9, count = Math.max(0, Math.min(this.starItems.length, Math.floor(k * this.starItems.length + 0.6)));
+          if (count !== this.drawn) { this.drawn = count; this.starItems.forEach((li, i) => li.classList.toggle('is-drawn', i < count)); }
         }
       }
     }

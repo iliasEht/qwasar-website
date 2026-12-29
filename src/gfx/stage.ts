@@ -3,7 +3,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import type { SceneState, Viewport } from '../core/state';
-import { detectQuality, ResolutionGovernor, type Quality } from '../core/quality';
+import { detectQuality, ResolutionGovernor, MobileGovernor, type Level, type Quality } from '../core/quality';
 import { noise1, effFov } from '../core/math';
 import { Sky } from './sky';
 import { Galaxy } from './galaxy';
@@ -20,13 +20,19 @@ export class Stage {
   private bloom: UnrealBloomPass | null = null;
   private sky: Sky; private galaxy: Galaxy; private props: Props; private dragon: Dragon; private ghost: Dragon;
   private governor = new ResolutionGovernor();
-  private w = 1; private h = 1;
+  /** Smartphones: Leiter aus Profil, Auflösung und Partikelanteil, gesteuert von der gemessenen Bildzeit. */
+  private mobileGov: MobileGovernor | null = null;
+  private level: Level;
+  private w = 0; private h = 0; private dpr = 0;
   private look = new THREE.Vector3();
   onContextLost: (() => void) | null = null;
 
   constructor(private canvas: HTMLCanvasElement, private veil: HTMLElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance', stencil: false });
-    this.quality = detectQuality(this.renderer.getContext());
+    const detected = detectQuality(this.renderer.getContext());
+    if (detected.mobile && !detected.forced) this.mobileGov = new MobileGovernor(detected);
+    this.level = this.mobileGov ? this.mobileGov.level : { q: detected, scale: 1, frac: 1 };
+    this.quality = this.level.q;
     this.renderer.setClearColor(0x03040a, 1);
     // Alle Shader liefern bereits darstellungsfertige Farben; keine zusätzliche Umrechnung.
     this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
@@ -49,8 +55,10 @@ export class Stage {
 
   resize() {
     const w = this.canvas.clientWidth || window.innerWidth, h = this.canvas.clientHeight || window.innerHeight;
-    const dpr = Math.min(window.devicePixelRatio || 1, this.quality.maxDpr) * this.governor.scale;
-    this.w = w; this.h = h;
+    const dpr = Math.min(window.devicePixelRatio || 1, this.level.q.maxDpr) * (this.mobileGov ? this.level.scale : this.governor.scale);
+    // Unveränderte Größe: nichts neu anlegen (jede Größenänderung baut die Zeichenfläche neu auf).
+    if (w === this.w && h === this.h && dpr === this.dpr) return;
+    this.w = w; this.h = h; this.dpr = dpr;
     this.renderer.setPixelRatio(dpr);
     this.renderer.setSize(w, h, false);
     this.composer?.setPixelRatio(dpr);
@@ -63,8 +71,32 @@ export class Stage {
     return { aspect, portrait: aspect < 0.85, mobile: Math.min(this.w, this.h) < 600, reduced };
   }
 
+  /** Aktuelles Profil und Renderauflösung (für die Leistungsanzeige `?perf=1`). */
+  get info() { return { profile: this.level.q.profile, scale: this.mobileGov ? this.level.scale : this.governor.scale, calls: this.renderer.info.render.calls, points: this.renderer.info.render.points, triangles: this.renderer.info.render.triangles }; }
+
+  /** Messung kurz aussetzen (Ansichtswechsel, Größenänderung, Rückkehr in den Tab). */
+  settle() { this.mobileGov?.pause(); }
+
+  /**
+   * Leistungssteuerung für Smartphones, je Bild mit dem echten Bildabstand aufgerufen.
+   * @returns 'off', wenn selbst die leichteste Stufe das Gerät dauerhaft überfordert.
+   */
+  tick(frameMs: number): 'off' | null {
+    if (!this.mobileGov) return null;
+    const r = this.mobileGov.sample(frameMs);
+    if (r === 'level') {
+      this.level = this.mobileGov.level;
+      const { q, frac } = this.level;
+      this.sky.setDetail(q.stars * frac, q.oct);
+      this.galaxy.setDetail(q.galaxy * frac);
+      this.resize();
+      document.documentElement.dataset.quality = q.profile;
+    }
+    return r === 'off' ? 'off' : null;
+  }
+
   render(s: SceneState, dt: number, time: number) {
-    if (this.governor.sample(dt)) this.resize();
+    if (!this.quality.mobile && this.governor.sample(Math.min(0.05, dt))) this.resize();
     const cam = this.camera, c = s.cam;
     // Schmale Bildschirme: horizontalen Bildwinkel halten, damit die Komposition im Bild bleibt.
     const fov = effFov(c.fov, cam.aspect);

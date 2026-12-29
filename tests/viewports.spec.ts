@@ -3,7 +3,7 @@ import { mkdirSync } from 'node:fs';
 import { seen, open, noOverflow, storyTo, beatShown, liveBeats } from './helpers';
 
 /** 36 Hoch- und Querformat sowie alle geforderten Bildschirmgrößen (emuliert in Chromium). */
-const SIZES: [number, number][] = [[320, 568], [360, 800], [375, 812], [390, 844], [393, 852], [402, 874], [430, 932], [440, 956], [768, 1024], [1024, 1366], [1366, 768], [1440, 900], [1920, 1080], [2560, 1440], [844, 390]];
+const SIZES: [number, number][] = [[320, 568], [360, 640], [360, 800], [375, 667], [375, 812], [390, 844], [393, 852], [402, 874], [412, 915], [430, 932], [440, 956], [768, 1024], [820, 1180], [1024, 1366], [1366, 768], [1440, 900], [1920, 1080], [2560, 1440], [844, 390]];
 const OUT = 'reports/viewports';
 mkdirSync(OUT, { recursive: true });
 

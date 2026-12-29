@@ -136,7 +136,7 @@ test('C07 Ohne 3D bewegen sich die Hintergrundebenen beim Scrollen unterschiedli
   await page.goto('/qwasar?gl=off');
   await expect(page.locator('body')).toHaveClass(/no-gl/);
   await page.evaluate(() => window.scrollTo(0, 1000));
-  await expect.poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--sy'))).toBe('1000');
+  await expect.poll(() => page.evaluate(() => document.getElementById('backdrop')!.style.getPropertyValue('--sy'))).toBe('1000');
   const t = await page.evaluate(() => ['.bd-stars.far', '.bd-stars.near', '.bd-dust'].map((s) => getComputedStyle(document.querySelector(s)!).translate));
   expect(new Set(t).size).toBe(3);
 });
