@@ -1,0 +1,116 @@
+[
+  {
+    "seite": "riss",
+    "geraet": "mobile",
+    "performance": 97,
+    "barrierefreiheit": 100,
+    "bestPractices": 100,
+    "seo": 63,
+    "FCP": "0.8 s",
+    "LCP": "2.6 s",
+    "TBT": "0 ms",
+    "CLS": "0",
+    "auffaellig": [
+      "largest-contentful-paint",
+      "is-crawlable",
+      "network-dependency-tree-insight",
+      "render-blocking-insight"
+    ]
+  },
+  {
+    "seite": "geschichte",
+    "geraet": "mobile",
+    "performance": 94,
+    "barrierefreiheit": 100,
+    "bestPractices": 100,
+    "seo": 66,
+    "FCP": "0.8 s",
+    "LCP": "3.1 s",
+    "TBT": "30 ms",
+    "CLS": "0",
+    "auffaellig": [
+      "largest-contentful-paint",
+      "mainthread-work-breakdown",
+      "is-crawlable",
+      "image-delivery-insight",
+      "lcp-discovery-insight",
+      "network-dependency-tree-insight",
+      "render-blocking-insight"
+    ]
+  },
+  {
+    "seite": "qwasar",
+    "geraet": "mobile",
+    "performance": 94,
+    "barrierefreiheit": 100,
+    "bestPractices": 100,
+    "seo": 66,
+    "FCP": "1.1 s",
+    "LCP": "3.0 s",
+    "TBT": "20 ms",
+    "CLS": "0.005",
+    "auffaellig": [
+      "largest-contentful-paint",
+      "is-crawlable",
+      "image-delivery-insight",
+      "network-dependency-tree-insight",
+      "render-blocking-insight"
+    ]
+  },
+  {
+    "seite": "riss",
+    "geraet": "desktop",
+    "performance": 100,
+    "barrierefreiheit": 100,
+    "bestPractices": 100,
+    "seo": 63,
+    "FCP": "0.3 s",
+    "LCP": "0.6 s",
+    "TBT": "0 ms",
+    "CLS": "0",
+    "auffaellig": [
+      "is-crawlable",
+      "network-dependency-tree-insight",
+      "render-blocking-insight"
+    ]
+  },
+  {
+    "seite": "geschichte",
+    "geraet": "desktop",
+    "performance": 100,
+    "barrierefreiheit": 100,
+    "bestPractices": 100,
+    "seo": 66,
+    "FCP": "0.3 s",
+    "LCP": "0.7 s",
+    "TBT": "0 ms",
+    "CLS": "0.001",
+    "auffaellig": [
+      "is-crawlable",
+      "forced-reflow-insight",
+      "image-delivery-insight",
+      "lcp-discovery-insight",
+      "network-dependency-tree-insight",
+      "render-blocking-insight"
+    ]
+  },
+  {
+    "seite": "qwasar",
+    "geraet": "desktop",
+    "performance": 100,
+    "barrierefreiheit": 100,
+    "bestPractices": 100,
+    "seo": 66,
+    "FCP": "0.2 s",
+    "LCP": "0.7 s",
+    "TBT": "0 ms",
+    "CLS": "0",
+    "auffaellig": [
+      "is-crawlable",
+      "forced-reflow-insight",
+      "image-delivery-insight",
+      "network-dependency-tree-insight",
+      "render-blocking-insight"
+    ]
+  }
+]

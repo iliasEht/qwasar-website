@@ -1,0 +1,509 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Qwasar – Become who you want to be.</title>
+  <meta name="description" content="Qwasar: Dein Sport. Deine Ernährung. Deine Entwicklung. Eine App, die sich deinem Leben anpasst – und die Geschichte, aus der sie entstanden ist.">
+  <meta name="theme-color" content="#030407">
+  <meta name="color-scheme" content="dark">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Qwasar">
+  <meta property="og:locale" content="de_DE">
+  <meta property="og:title" content="Qwasar – Become who you want to be.">
+  <meta property="og:description" content="Zwei Dimensionen eines Universums: die Geschichte hinter Qwasar und die App, die daraus entsteht.">
+  <meta property="og:image" content="/og-image.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/src/styles/main.css">
+</head>
+<body data-view="gateway">
+  <a class="skip-link" href="#main">Zum Inhalt springen</a>
+  <canvas id="stage" aria-hidden="true"></canvas>
+  <div id="veil" aria-hidden="true"></div>
+
+  <header class="site-nav" id="nav">
+    <a class="brand" href="/#riss" data-go="gateway" aria-label="Qwasar, zurück zum Dimensionsriss"><span class="brand-q">Q</span>wasar</a>
+    <nav class="tabs" aria-label="Dimensionen">
+      <a href="/geschichte" data-go="story">Meine Geschichte</a>
+      <a href="/qwasar" data-go="qwasar">Qwasar</a>
+    </nav>
+    <a class="to-rift" href="/#riss" data-go="gateway">Zurück zum Riss</a>
+    <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-icon" aria-hidden="true"></span><span class="menu-label">Abschnitte</span></button>
+    <div class="menu" id="menu">
+      <nav class="menu-dims" aria-label="Dimensionen">
+        <a href="/geschichte" data-go="story">Meine Geschichte</a>
+        <a href="/qwasar" data-go="qwasar">Qwasar</a>
+        <a href="/#riss" data-go="gateway">Zurück zum Riss</a>
+      </nav>
+      <nav class="menu-list" data-for="story" aria-label="Kapitel der Geschichte">
+        <a href="/geschichte#prolog" data-chapter="0">Prolog</a>
+        <a href="/geschichte#kapitel-1" data-chapter="1">1 Der Tiefpunkt</a>
+        <a href="/geschichte#kapitel-2" data-chapter="2">2 Die Entscheidung</a>
+        <a href="/geschichte#kapitel-3" data-chapter="3">3 Als alles zerbrach</a>
+        <a href="/geschichte#kapitel-4" data-chapter="4">4 Der Wiederaufstieg</a>
+        <a href="/geschichte#kapitel-5" data-chapter="5">5 Ein neues Ziel</a>
+        <a href="/geschichte#kapitel-6" data-chapter="6">6 Warum Qwasar entstand</a>
+      </nav>
+      <nav class="menu-list" data-for="qwasar" aria-label="Abschnitte von Qwasar">
+        <a href="/qwasar#ueberblick" data-section="0">Überblick</a>
+        <a href="/qwasar#onboarding" data-section="1">Onboarding</a>
+        <a href="/qwasar#designs" data-section="2">Designs</a>
+        <a href="/qwasar#training" data-section="3">Training</a>
+        <a href="/qwasar#ernaehrung" data-section="4">Ernährung</a>
+        <a href="/qwasar#funktionen" data-section="5">Funktionen</a>
+        <a href="/qwasar#faq" data-section="6">FAQ</a>
+        <a href="/qwasar#warteliste" data-section="7">Warteliste</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Punktnavigation der jeweiligen Dimension -->
+  <nav class="dots" data-for="story" aria-label="Kapitel">
+    <a href="/geschichte#prolog" data-chapter="0"><span>Prolog</span></a>
+    <a href="/geschichte#kapitel-1" data-chapter="1"><span>Der Tiefpunkt</span></a>
+    <a href="/geschichte#kapitel-2" data-chapter="2"><span>Die Entscheidung</span></a>
+    <a href="/geschichte#kapitel-3" data-chapter="3"><span>Als alles zerbrach</span></a>
+    <a href="/geschichte#kapitel-4" data-chapter="4"><span>Der Wiederaufstieg</span></a>
+    <a href="/geschichte#kapitel-5" data-chapter="5"><span>Ein neues Ziel</span></a>
+    <a href="/geschichte#kapitel-6" data-chapter="6"><span>Warum Qwasar entstand</span></a>
+  </nav>
+  <nav class="dots" data-for="qwasar" aria-label="Abschnitte">
+    <a href="/qwasar#ueberblick" data-section="0"><span>Überblick</span></a>
+    <a href="/qwasar#onboarding" data-section="1"><span>Onboarding</span></a>
+    <a href="/qwasar#designs" data-section="2"><span>Designs</span></a>
+    <a href="/qwasar#training" data-section="3"><span>Training</span></a>
+    <a href="/qwasar#ernaehrung" data-section="4"><span>Ernährung</span></a>
+    <a href="/qwasar#funktionen" data-section="5"><span>Funktionen</span></a>
+    <a href="/qwasar#faq" data-section="6"><span>FAQ</span></a>
+    <a href="/qwasar#warteliste" data-section="7"><span>Warteliste</span></a>
+  </nav>
+
+  <main id="main">
+    <!-- ══════════ Einstieg: Intro und Dimensionsriss ══════════ -->
+    <section id="gateway" class="view" aria-labelledby="gw-title">
+      <h1 id="gw-title" class="sr-only">Qwasar – wähle deine Dimension</h1>
+      <p class="intro-line" aria-hidden="true">Beyond your limits.</p>
+      <div class="choice">
+        <a class="half half-story" href="/geschichte" data-enter="story">
+          <span class="half-text">
+            <span class="half-title">Meine Geschichte</span>
+            <span class="half-sub">Wie aus einem Tiefpunkt eine Idee wurde.</span>
+            <span class="half-cta">Geschichte betreten</span>
+          </span>
+        </a>
+        <a class="half half-qwasar" href="/qwasar" data-enter="qwasar">
+          <span class="half-text">
+            <span class="half-title">Qwasar</span>
+            <span class="half-sub">Die App, die daraus entsteht.</span>
+            <span class="half-cta">Qwasar betreten</span>
+          </span>
+        </a>
+      </div>
+      <div class="gw-tools">
+        <button class="skip-intro" type="button">Intro überspringen</button>
+        <button class="replay-intro" type="button">Intro erneut ansehen</button>
+      </div>
+    </section>
+
+    <!-- ══════════ Meine Geschichte ══════════ -->
+    <article id="story" class="view" hidden aria-labelledby="story-title">
+      <div class="story-track">
+        <div class="story-stage">
+          <div class="story-scrim" aria-hidden="true"></div>
+
+          <section class="chapter" id="prolog" data-chapter="0" aria-labelledby="story-title">
+            <div class="beat beat-title" data-at="-1" data-until="3.8">
+              <p class="kicker">Die Geschichte hinter Qwasar</p>
+              <h1 id="story-title">Meine Geschichte</h1>
+              <p class="lede">Erzählt in sechs Kapiteln. Der Drache steht darin für Ilias.</p>
+              <button class="btn btn-quiet" type="button" data-story-start>Geschichte beginnen</button>
+            </div>
+            <img class="poster" src="/assets/qwasar/poster/prolog.webp" alt="" width="960" height="540" loading="lazy" decoding="async">
+            <div class="beat beat-quote" data-at="4.8" data-until="11">
+              <blockquote>Manchmal muss man alles verlieren, um sich selbst wiederzufinden.</blockquote>
+            </div>
+          </section>
+
+          <section class="chapter" id="kapitel-1" data-chapter="1" aria-labelledby="k1-title">
+            <div class="beat beat-head" data-at="0.6" data-until="4.8">
+              <p class="kicker">Kapitel 1 <span class="when">Pandemie bis 2024</span></p>
+              <h2 id="k1-title">Der Tiefpunkt</h2>
+            </div>
+            <img class="poster" src="/assets/qwasar/poster/kapitel-1.webp" alt="" width="960" height="540" loading="lazy" decoding="async">
+            <div class="beat" data-at="5.4" data-until="10.8">
+              <p>Während der Pandemie begann sich sein Leben immer weiter zu verändern. Sein Körper wurde schwerer.</p>
+              <p>Mit der Zeit wurde auch der Abstand zwischen dem Menschen, der er war, und dem Menschen, der er sein wollte, immer größer.</p>
+            </div>
+            <div class="beat beat-mark" data-at="11.6" data-until="17.8">
+              <p class="mark"><span class="mark-value">&gt; 165 kg</span></p>
+              <p>2024 wog Ilias mehr als 165 Kilogramm. Die Zahl auf der Waage war längst mehr als eine Zahl geworden.</p>
+            </div>
+            <div class="beat" data-at="18.6" data-until="24.2">
+              <p>Immer wieder versuchte er, etwas zu verändern. Doch der Weg erschien ihm unendlich weit.</p>
+              <p>Und obwohl er fast aufgegeben hatte, blieb noch ein letzter Blick nach vorn.</p>
+            </div>
+            <div class="reading" id="lesen-1" data-title="Kapitel 1: Der Tiefpunkt">
+              <p>Während der Pandemie begann sich das Leben von Ilias immer weiter zu verändern. Sein Körper wurde schwerer, und mit der Zeit wuchs auch der Abstand zwischen dem Menschen, der er war, und dem Menschen, der er sein wollte.</p>
+              <p>2024 wog er mehr als 165 Kilogramm. Immer wieder versuchte er, etwas zu verändern, doch der Weg erschien ihm unendlich weit. Die Zahl auf der Waage war längst mehr als eine Zahl geworden: Sie stand für eine Entwicklung, aus der er einen Ausweg finden wollte.</p>
+              <p>Und obwohl er fast aufgegeben hatte, blieb noch ein letzter Blick nach vorn. In der Erzählung steht dafür der kleine, matte Drache: Er entdeckt einen einzelnen hellen Stern, erreicht ihn nicht und landet erschöpft auf einem Asteroiden. Dann hebt er den Kopf wieder.</p>
+            </div>
+          </section>
+
+          <section class="chapter" id="kapitel-2" data-chapter="2" aria-labelledby="k2-title">
+            <div class="beat beat-head" data-at="0.6" data-until="4.6">
+              <p class="kicker">Kapitel 2 <span class="when">Ab September 2024</span></p>
+              <h2 id="k2-title">Die Entscheidung</h2>
+            </div>
+            <img class="poster" src="/assets/qwasar/poster/kapitel-2.webp" alt="" width="960" height="540" loading="lazy" decoding="async">
+            <div class="beat" data-at="5.2" data-until="10">
+              <p>Im September 2024 begann er, sein Leben zu verändern.</p>
+              <p>Aus einer Entscheidung wurde eine tägliche Aufgabe.</p>
+            </div>
+            <div class="beat" data-at="10.6" data-until="15.8">
+              <p>Er beschäftigte sich mit seiner Ernährung, begann zu trainieren und setzte sich mit jedem einzelnen Schritt seiner Entwicklung auseinander.</p>
+              <p>Tag für Tag musste er dieselbe Entscheidung erneut treffen.</p>
+            </div>
+            <div class="beat beat-mark" data-at="16.4" data-until="20.6">
+              <p class="mark"><span class="mark-value">ca. 120 kg</span></p>
+              <p>Aus mehr als 165 Kilogramm wurden ungefähr 120. Rund 45 Kilogramm hatte er bereits verloren.</p>
+            </div>
+            <div class="beat" data-at="21.6" data-until="26.2">
+              <p>Doch innerlich fühlte er sich noch immer wie der Mensch, der 165 Kilogramm gewogen hatte.</p>
+              <p>Er begann zu verstehen, dass eine körperliche Veränderung allein nicht alles lösen würde.</p>
+            </div>
+            <div class="reading" id="lesen-2" data-title="Kapitel 2: Die Entscheidung">
+              <p>Im September 2024 begann Ilias, sein Leben zu verändern. Aus einer Entscheidung wurde eine tägliche Aufgabe: Er beschäftigte sich mit seiner Ernährung, begann zu trainieren und setzte sich mit jedem einzelnen Schritt seiner Entwicklung auseinander. Tag für Tag musste er dieselbe Entscheidung erneut treffen.</p>
+              <p>Mit der Zeit veränderte sich sein Körper. Aus mehr als 165 Kilogramm wurden ungefähr 120. Rund 45 Kilogramm hatte er bereits verloren.</p>
+              <p>Doch obwohl sich sein Körper so deutlich verändert hatte, fühlte er sich innerlich noch immer wie der Mensch, der 165 Kilogramm gewogen hatte. Er begann zu verstehen, dass eine körperliche Veränderung allein nicht alles lösen würde. Der Spiegel in diesem Kapitel zeigt genau das: Der Drache ist gewachsen, sieht darin aber weiterhin seine frühere Gestalt.</p>
+            </div>
+          </section>
+
+          <section class="chapter" id="kapitel-3" data-chapter="3" aria-labelledby="k3-title">
+            <div class="beat beat-head" data-at="0.6" data-until="4.2">
+              <p class="kicker">Kapitel 3 <span class="when">Oktober 2025 bis Ostern 2026</span></p>
+              <h2 id="k3-title">Als alles zerbrach</h2>
+            </div>
+            <img class="poster" src="/assets/qwasar/poster/kapitel-3.webp" alt="" width="960" height="540" loading="lazy" decoding="async">
+            <div class="beat" data-at="4.8" data-until="9.6">
+              <p>Im Oktober 2025 endete eine Beziehung. In den Monaten danach bestand ein großer Teil seines Alltags aus Arbeit und Training.</p>
+              <p>Er trainierte täglich und hielt ein extremes Kaloriendefizit ein. Sein Gewicht sank von ungefähr 120 auf etwa 95 Kilogramm.</p>
+            </div>
+            <div class="beat" data-at="10.6" data-until="15.8">
+              <p>Im März 2026 folgte ein Nabelbruch. Eine Operation, innere Blutungen und eine Notoperation veränderten seinen Alltag innerhalb kürzester Zeit.</p>
+              <p>Der Mensch, der täglich trainiert hatte, war plötzlich auf Hilfe und einen Rollator angewiesen.</p>
+            </div>
+            <div class="beat" data-at="16.6" data-until="20.8">
+              <p>Dann folgte an Ostern 2026 ein Autounfall.</p>
+              <p>Er verlor sein Auto und seinen Arbeitsplatz am Flughafen.</p>
+            </div>
+            <div class="beat" data-at="21.8" data-until="28">
+              <p>Innerhalb kurzer Zeit war vieles weggebrochen, das seinem Leben zuvor Struktur gegeben hatte.</p>
+              <p>Jetzt ging es darum, körperlich und mental wieder auf die Beine zu kommen.</p>
+            </div>
+            <div class="reading" id="lesen-3" data-title="Kapitel 3: Als alles zerbrach">
+              <p>Im Oktober 2025 endete eine Beziehung. In den Monaten danach bestand ein großer Teil seines Alltags aus Arbeit und Training. Er trainierte täglich und hielt ein extremes Kaloriendefizit ein; sein Gewicht sank weiter, von ungefähr 120 auf etwa 95 Kilogramm.</p>
+              <p>Im März 2026 folgte ein Nabelbruch. Eine Operation, innere Blutungen und eine Notoperation veränderten seinen Alltag innerhalb kürzester Zeit. Der Mensch, der täglich trainiert hatte, war plötzlich auf Hilfe und einen Rollator angewiesen.</p>
+              <p>An Ostern 2026 folgte ein Autounfall. Er verlor sein Auto und seinen Arbeitsplatz am Flughafen. Innerhalb kurzer Zeit war vieles weggebrochen, das seinem Leben zuvor Struktur gegeben hatte. Jetzt ging es darum, körperlich und mental wieder auf die Beine zu kommen.</p>
+              <p class="note">Das extreme Kaloriendefizit und die tägliche Belastung dieser Monate sind kein Vorbild und keine Empfehlung.</p>
+            </div>
+          </section>
+
+          <section class="chapter" id="kapitel-4" data-chapter="4" aria-labelledby="k4-title">
+            <div class="beat beat-head" data-at="0.6" data-until="4.2">
+              <p class="kicker">Kapitel 4 <span class="when">Genesung 2026</span></p>
+              <h2 id="k4-title">Der Wiederaufstieg</h2>
+            </div>
+            <img class="poster" src="/assets/qwasar/poster/kapitel-4.webp" alt="" width="960" height="540" loading="lazy" decoding="async">
+            <div class="beat" data-at="4.8" data-until="9.6">
+              <p>Nach den Operationen musste er zunächst wieder lernen, seinem Körper Zeit zu geben.</p>
+              <p>Die Rückkehr ins Training geschah Schritt für Schritt.</p>
+            </div>
+            <div class="beat" data-at="10.2" data-until="14.6">
+              <p>Was früher selbstverständlich gewesen war, musste er sich erneut erarbeiten.</p>
+              <p>Mit der Genesung kehrten Bewegung, Struktur und sportliche Ziele in seinen Alltag zurück.</p>
+            </div>
+            <div class="beat" data-at="15.2" data-until="19.4">
+              <p>Sein Gewicht sank weiter: von ungefähr 95 Kilogramm über 86 Kilogramm bis in den Bereich von 83 bis 84 Kilogramm.</p>
+            </div>
+            <div class="beat beat-timeline" data-at="21.2" data-until="26.2">
+              <p>Mehr als 80 Kilogramm lagen inzwischen zwischen seinem höchsten Gewicht und seinem neuen Alltag.</p>
+              <div class="milestones" role="group" aria-label="Bestätigte Gewichtsmeilensteine in ihrer Reihenfolge">
+                <ol class="ms-list">
+                  <li><button type="button" class="ms" aria-pressed="false" data-note="2024, bevor die Veränderung begann.">Über 165 kg</button></li>
+                  <li><button type="button" class="ms" aria-pressed="false" data-note="Rund 45 Kilogramm weniger als am höchsten Punkt.">Ca. 120 kg</button></li>
+                  <li><button type="button" class="ms" aria-pressed="false" data-note="Zwischenwert auf dem Weg von ungefähr 120 zu etwa 95 Kilogramm.">105 kg</button></li>
+                  <li><button type="button" class="ms" aria-pressed="false" data-note="Erreicht in den Monaten nach Oktober 2025.">Ca. 95 kg</button></li>
+                  <li><button type="button" class="ms" aria-pressed="false" data-note="Zwischenwert auf dem Weg von etwa 95 zu 86 Kilogramm.">90 kg</button></li>
+                  <li><button type="button" class="ms" aria-pressed="false" data-note="Erreicht während der Genesung.">86 kg</button></li>
+                  <li><button type="button" class="ms" aria-pressed="true" data-note="Der Bereich, in dem er heute liegt: mehr als 80 Kilogramm unter dem höchsten Gewicht.">83 bis 84 kg</button></li>
+                </ol>
+                <p class="ms-note" aria-live="polite">Der Bereich, in dem er heute liegt: mehr als 80 Kilogramm unter dem höchsten Gewicht.</p>
+                <p class="ms-hint">Meilensteine in ihrer Reihenfolge. Zu den einzelnen Werten sind keine Messzeitpunkte hinterlegt, deshalb gibt es hier keine Kurve.</p>
+              </div>
+            </div>
+            <div class="reading" id="lesen-4" data-title="Kapitel 4: Der Wiederaufstieg">
+              <p>Nach den Operationen musste Ilias zunächst wieder lernen, seinem Körper Zeit zu geben. Die Rückkehr ins Training geschah Schritt für Schritt; was früher selbstverständlich gewesen war, musste er sich erneut erarbeiten. Mit der Genesung kehrten Bewegung, Struktur und sportliche Ziele in seinen Alltag zurück.</p>
+              <p>Sein Gewicht sank weiter: von ungefähr 95 Kilogramm über 86 Kilogramm bis in den Bereich von 83 bis 84 Kilogramm. Mehr als 80 Kilogramm lagen inzwischen zwischen seinem höchsten Gewicht und seinem neuen Alltag.</p>
+              <p>Doch hinter diesen Zahlen standen Jahre voller Entscheidungen, Rückschläge und neuer Anfänge. Seine Entwicklung war noch lange nicht abgeschlossen. Der Zeitstrahl dieses Kapitels zeigt die bestätigten Meilensteine in ihrer Reihenfolge. Er ist bewusst keine Kurve, weil zu den einzelnen Werten keine Messzeitpunkte hinterlegt sind.</p>
+            </div>
+          </section>
+
+          <section class="chapter" id="kapitel-5" data-chapter="5" aria-labelledby="k5-title">
+            <div class="beat beat-head" data-at="0.6" data-until="4">
+              <p class="kicker">Kapitel 5 <span class="when">Gegenwart und Zukunft</span></p>
+              <h2 id="k5-title">Ein neues Ziel</h2>
+            </div>
+            <img class="poster" src="/assets/qwasar/poster/kapitel-5.webp" alt="" width="960" height="540" loading="lazy" decoding="async">
+            <div class="beat" data-at="4.6" data-until="8.8">
+              <p>Lange Zeit hatte sich ein großer Teil seines Lebens darum gedreht, Gewicht zu verlieren.</p>
+              <p>Mit der Zeit entstanden neue Fragen.</p>
+            </div>
+            <div class="beat" data-at="9.2" data-until="13.6">
+              <p class="ask">Wie weit konnte er laufen?</p>
+              <p class="ask">Wie viel stärker konnte er werden?</p>
+              <p class="ask">Welche sportlichen Herausforderungen waren für ihn noch möglich?</p>
+            </div>
+            <div class="beat" data-at="14" data-until="18.6">
+              <p>Krafttraining, Calisthenics, Schwimmen, Radfahren und Laufen wurden Teil seiner sportlichen Entwicklung.</p>
+            </div>
+            <div class="beat" data-at="19.2" data-until="24.2">
+              <p>Aus dem Wunsch, seinen Körper zu verändern, entstanden neue Ziele: ein Triathlon, ein Ironman im Jahr 2027 und langfristig die Goldkarte im Bodybuilding.</p>
+              <p>Ziele, die er noch erreichen möchte.</p>
+            </div>
+            <ul class="constellations" data-at="7.6" data-until="24.2" aria-label="Sieben Sternbilder: fünf Sportarten und zwei Ziele"></ul>
+            <div class="reading" id="lesen-5" data-title="Kapitel 5: Ein neues Ziel">
+              <p>Lange Zeit hatte sich ein großer Teil seines Lebens darum gedreht, Gewicht zu verlieren. Mit der Zeit entstanden neue Fragen: Wie weit konnte er laufen? Wie viel stärker konnte er werden? Welche sportlichen Herausforderungen waren für ihn noch möglich?</p>
+              <p>Krafttraining, Calisthenics, Schwimmen, Radfahren und Laufen wurden Teil seiner sportlichen Entwicklung. Aus dem Wunsch, seinen Körper zu verändern, entstanden neue Ziele: ein Triathlon, ein Ironman im Jahr 2027 und langfristig die Goldkarte im Bodybuilding.</p>
+              <p>Es sind Ziele, die er noch erreichen möchte, keine Erfolge, die bereits hinter ihm liegen. In diesem Kapitel teilt sich der eine Stern, dem der Drache seit dem ersten Kapitel folgt, in sieben Sternbilder: fünf für die Sportarten seiner Entwicklung und zwei für die Ziele vor ihm. Seine Geschichte geht weiter.</p>
+            </div>
+          </section>
+
+          <section class="chapter" id="kapitel-6" data-chapter="6" aria-labelledby="k6-title">
+            <div class="beat beat-head" data-at="0.6" data-until="4">
+              <p class="kicker">Kapitel 6 <span class="when">Frühjahr und Sommer 2026</span></p>
+              <h2 id="k6-title">Warum Qwasar entstand</h2>
+            </div>
+            <img class="poster" src="/assets/qwasar/poster/kapitel-6.webp" alt="" width="960" height="540" loading="lazy" decoding="async">
+            <div class="beat" data-at="4.6" data-until="9.2">
+              <p>Auf seinem Weg hatte Ilias gelernt, wie viele Entscheidungen hinter einer körperlichen Veränderung stecken.</p>
+              <p class="steps">Ernährung planen. Training organisieren. Fortschritte verfolgen. Rückschläge akzeptieren. Und den eigenen Alltag immer wieder anpassen.</p>
+            </div>
+            <div class="beat" data-at="9.8" data-until="14.4">
+              <p>Mit der Zeit entstand der Wunsch, diese Erfahrungen in einem gemeinsamen System zusammenzuführen.</p>
+              <p>Im Frühjahr und Sommer 2026 nahm eine Idee Gestalt an.</p>
+            </div>
+            <div class="beat" data-at="15" data-until="20">
+              <p>Eine App, die unterschiedliche Sportarten verbinden kann, die Ziele, Ernährung, Training und Entwicklung gemeinsam betrachtet und die sich an das Leben des Menschen anpassen soll.</p>
+              <p>Aus dieser Idee entstand Qwasar.</p>
+            </div>
+            <div class="beat" data-at="20.6" data-until="24.6">
+              <p>Sein Weg hatte mit dem Wunsch begonnen, sein eigenes Leben zu verändern.</p>
+              <p>Heute möchte er auch anderen Menschen dabei helfen, ihren eigenen Weg zu finden.</p>
+            </div>
+            <div class="beat beat-final" data-at="25.4" data-until="99">
+              <p class="final">Seine Geschichte geht weiter.<br>Deine kann heute beginnen.</p>
+              <a class="btn btn-primary" href="/qwasar" data-portal="qwasar">Qwasar entdecken</a>
+            </div>
+            <div class="reading" id="lesen-6" data-title="Kapitel 6: Warum Qwasar entstand">
+              <p>Auf seinem Weg hatte Ilias gelernt, wie viele Entscheidungen hinter einer körperlichen Veränderung stecken: Ernährung planen, Training organisieren, Fortschritte verfolgen, Rückschläge akzeptieren und den eigenen Alltag immer wieder anpassen.</p>
+              <p>Mit der Zeit entstand der Wunsch, diese Erfahrungen in einem gemeinsamen System zusammenzuführen. Im Frühjahr und Sommer 2026 nahm eine Idee Gestalt an: eine App, die unterschiedliche Sportarten miteinander verbinden kann, die persönliche Ziele, Ernährung, Training und Entwicklung gemeinsam betrachtet und die sich an das Leben des Menschen anpassen soll. Aus dieser Idee entstand Qwasar.</p>
+              <p>Sein Weg hatte mit dem Wunsch begonnen, sein eigenes Leben zu verändern. Heute möchte er auch anderen Menschen dabei helfen, ihren eigenen Weg zu finden. Qwasar befindet sich derzeit in Entwicklung.</p>
+            </div>
+          </section>
+
+          <div class="story-hud">
+            <button class="read-more" type="button" hidden>Geschichte weiterlesen</button>
+            <p class="scroll-hint" aria-hidden="true">Scrollen, um weiterzugehen</p>
+          </div>
+        </div>
+      </div>
+      <footer class="site-footer" data-footer></footer>
+    </article>
+
+    <!-- ══════════ Qwasar: die Produktdimension ══════════ -->
+    <div id="qwasar" class="view" hidden>
+      <!-- Das begleitende Smartphone (breite Bildschirme). Die Abschnitte enthalten dieselben Ansichten für schmale Bildschirme. -->
+      <div class="device" id="device" role="group" aria-label="App-Ansicht (Designvorschau)">
+        <div class="orbiters" aria-hidden="true"></div>
+        <div class="device-tilt">
+          <div class="phone-body">
+            <div class="phone-screen" data-stack></div>
+            <span class="phone-glare" aria-hidden="true"></span>
+          </div>
+          <span class="goal-ring" aria-hidden="true"></span>
+        </div>
+        <p class="device-cap"><span class="proto">Designvorschau, Prototyp</span><button class="zoom" type="button" data-zoom-current>Ansicht vergrößern</button></p>
+      </div>
+
+      <section class="q-section q-hero" id="ueberblick" data-stop="hero" aria-labelledby="q-title">
+        <div class="q-copy">
+          <h1 id="q-title">Become who you want to be.</h1>
+          <p class="lede">Dein Sport. Deine Ernährung. Deine Entwicklung. Eine App, die sich deinem Leben anpasst.</p>
+          <p class="cta-row">
+            <a class="btn btn-primary" href="/qwasar#warteliste">Zur Warteliste</a>
+            <a class="btn btn-ghost" href="/qwasar#onboarding">Qwasar kennenlernen</a>
+          </p>
+          <p class="status">Qwasar befindet sich derzeit in Entwicklung.</p>
+        </div>
+        <figure class="shot"><app-phone name="home-ilias" alt="Startansicht im Design Ilias: Tagesübersicht mit Drache, Kalorien, Training und Schritten" eager></app-phone></figure>
+      </section>
+
+      <section class="q-section" id="onboarding" data-stop="onboarding" aria-labelledby="ob-title">
+        <div class="q-copy">
+          <h2 id="ob-title">Jeder Weg beginnt anders.</h2>
+          <p class="lede">Qwasar soll dich, deine Ziele und deinen Alltag kennenlernen. Von deiner bisherigen Erfahrung bis zu den Sportarten, die du miteinander verbinden möchtest.</p>
+          <ul class="hints" aria-label="Geplante Personalisierung">
+            <li>Persönliche Ziele</li>
+            <li>Alltag und Aktivität</li>
+            <li>Sportarten</li>
+            <li>Trainingserfahrung</li>
+            <li>Verfügbare Trainingstage</li>
+            <li>Individuelle Trainingsorganisation</li>
+          </ul>
+        </div>
+        <figure class="shot"><app-phone name="onboarding" alt="Onboarding: Auswahl des persönlichen Ziels"></app-phone></figure>
+      </section>
+
+      <section class="q-section" id="designs" data-stop="designs" aria-labelledby="ds-title">
+        <div class="q-copy">
+          <h2 id="ds-title">Dein Universum. Dein Stil.</h2>
+          <p class="lede">Zwei Designs aus dem Prototyp. Wähle eines aus und sieh, wie sich die ganze Umgebung mit verändert.</p>
+          <div class="themes" role="radiogroup" aria-label="Design auswählen">
+            <button type="button" role="radio" aria-checked="true" class="theme theme-ilias" data-theme="ilias">
+              <span class="theme-name">Design Ilias</span>
+              <span class="theme-desc">Smaragdgrün vor schwarzem Weltraum, Blitzdrache, grüne Galaxien, violette Nebel.</span>
+            </button>
+            <button type="button" role="radio" aria-checked="false" class="theme theme-sandra" data-theme="sandra" tabindex="-1">
+              <span class="theme-name">Design Sandra</span>
+              <span class="theme-desc">Schwarz und Gold, Feuer, warme Lichtreflexe.</span>
+            </button>
+          </div>
+        </div>
+        <figure class="shot" data-themed>
+          <app-phone name="home-ilias" alt="Startansicht im Design Ilias" data-for-theme="ilias"></app-phone>
+          <app-phone name="home-sandra" alt="Startansicht im Design Sandra: Schwarz, Gold und Feuer" data-for-theme="sandra"></app-phone>
+        </figure>
+      </section>
+
+      <section class="q-section" id="training" data-stop="training" aria-labelledby="tr-title">
+        <div class="q-copy">
+          <h2 id="tr-title">Dein Training folgt deinem Leben.</h2>
+          <p class="lede">Krafttraining, Calisthenics und Ausdauer lassen sich auf unterschiedliche Weise miteinander verbinden. Qwasar soll dir helfen, daraus einen Trainingsalltag zu entwickeln, der zu deinen Zielen passt.</p>
+          <ul class="sports" aria-label="Im Prototyp vorgesehene Sportarten"></ul>
+          <p class="planned-title">Geplant</p>
+          <ul class="planned">
+            <li>Individuelle Trainingspläne</li>
+            <li>Kombinierbare Sportarten</li>
+            <li>Flexible Trainingszyklen</li>
+            <li>Unterschiedliche Trainingsorte</li>
+            <li>Anpassbare Trainingstage</li>
+            <li>Fortschrittsorientierte Trainingsplanung</li>
+          </ul>
+        </div>
+        <figure class="shot"><app-phone name="training" alt="Trainingsansicht aus dem Prototyp"></app-phone></figure>
+      </section>
+
+      <section class="q-section q-tall" id="ernaehrung" data-stop="nutrition" aria-labelledby="nu-title">
+        <div class="q-pin">
+          <div class="q-copy">
+            <h2 id="nu-title">Mach deinen Fortschritt sichtbar.</h2>
+            <p class="lede">Mit jeder eingetragenen Mahlzeit entwickelt sich dein persönliches Sternbild weiter. So wird aus deinem Tagesfortschritt ein sichtbarer Teil deines Universums.</p>
+            <p class="aside">Im gezeigten Beispiel liegt der Tag am Ende 295 kcal über dem Ziel. Mehr ist nicht automatisch besser: Das Sternbild zeigt, wo du stehst.</p>
+            <button class="btn btn-quiet nutri-toggle" type="button">Tagesende zeigen</button>
+          </div>
+          <figure class="shot" data-nutri><app-phone name="nutrition-50" alt="Ernährungsansicht: Das Drachensternbild ist teilweise gefüllt" overlay="nutrition-100" overlay-alt="Ernährungsansicht am Ende des Tages: Das Drachensternbild ist vollständig"></app-phone></figure>
+        </div>
+      </section>
+
+      <section class="q-section q-wide" id="funktionen" data-stop="connect" aria-labelledby="fn-title">
+        <div class="q-copy center">
+          <h2 id="fn-title">Alles verbunden. In deinem Universum.</h2>
+          <p class="lede">Start, Training, Ernährung und dein persönlicher Einstieg greifen ineinander.</p>
+        </div>
+        <ul class="fan" aria-label="Die gezeigten Ansichten im Überblick">
+          <li class="fan-item fan-back"><button type="button" class="fan-btn" data-zoom="onboarding"><app-screen name="onboarding" alt="Onboarding" sizes="(max-width: 700px) 60vw, 220px"></app-screen><span>Onboarding</span></button></li>
+          <li class="fan-item fan-left"><button type="button" class="fan-btn" data-zoom="training"><app-screen name="training" alt="Training" sizes="(max-width: 700px) 60vw, 240px"></app-screen><span>Training</span></button></li>
+          <li class="fan-item fan-front"><button type="button" class="fan-btn" data-zoom="home-ilias"><app-screen name="home-ilias" alt="Startansicht" sizes="(max-width: 700px) 60vw, 280px"></app-screen><span>Start</span></button></li>
+          <li class="fan-item fan-right"><button type="button" class="fan-btn" data-zoom="nutrition-100"><app-screen name="nutrition-100" alt="Ernährung" sizes="(max-width: 700px) 60vw, 240px"></app-screen><span>Ernährung</span></button></li>
+        </ul>
+        <p class="proto center">Designvorschau, Prototyp. Tippe eine Ansicht an, um sie zu vergrößern.</p>
+      </section>
+
+      <section class="q-section q-faq" id="faq" data-stop="faq" aria-labelledby="faq-title">
+        <div class="q-copy">
+          <h2 id="faq-title">Häufige Fragen</h2>
+          <p class="lede">Qwasar ist noch in Entwicklung. Hier steht, was heute feststeht, und was noch offen ist.</p>
+        </div>
+        <div class="faq">
+          <div class="faq-item"><h3><button type="button" aria-expanded="false" aria-controls="faq-1">Was ist Qwasar?</button></h3><div class="faq-panel" id="faq-1"><div><p>Qwasar ist eine App für Sport, Ernährung und persönliche Entwicklung, die sich derzeit in Entwicklung befindet. Sie soll Training, Ernährung und Ziele gemeinsam betrachten, statt sie auf mehrere Apps zu verteilen.</p></div></div></div>
+          <div class="faq-item"><h3><button type="button" aria-expanded="false" aria-controls="faq-2">Für wen wird Qwasar entwickelt?</button></h3><div class="faq-panel" id="faq-2"><div><p>Für Menschen, die ihren eigenen Weg finden wollen, unabhängig vom Ausgangspunkt. Das Onboarding fragt deshalb nach Zielen, Alltag, Erfahrung und verfügbaren Trainingstagen.</p></div></div></div>
+          <div class="faq-item"><h3><button type="button" aria-expanded="false" aria-controls="faq-3">Welche Sportarten sind vorgesehen?</button></h3><div class="faq-panel" id="faq-3"><div><p>Im aktuellen Prototyp sind unter anderem Krafttraining, Calisthenics, Laufen, Schwimmen, Radfahren und Triathlon angelegt, dazu weitere Sportarten wie Yoga, Fußball, Tennis, Padel, Boxen, Hyrox und Klettern. Bis zum Start kann sich die Auswahl noch ändern.</p></div></div></div>
+          <div class="faq-item"><h3><button type="button" aria-expanded="false" aria-controls="faq-4">Kann ich verschiedene Sportarten kombinieren?</button></h3><div class="faq-panel" id="faq-4"><div><p>Das ist geplant. Kombinierbare Sportarten, flexible Trainingszyklen und anpassbare Trainingstage gehören zu den Kernideen von Qwasar.</p></div></div></div>
+          <div class="faq-item"><h3><button type="button" aria-expanded="false" aria-controls="faq-5">Wie funktioniert das Ernährungstracking?</button></h3><div class="faq-panel" id="faq-5"><div><p>Im Prototyp trägst du deine Mahlzeiten ein und siehst Kalorien und Makronährstoffe im Verhältnis zu deinem Tagesziel. Ein Drachensternbild füllt sich mit deinem Tagesfortschritt.</p></div></div></div>
+          <div class="faq-item"><h3><button type="button" aria-expanded="false" aria-controls="faq-6">Kann ich das Design ändern?</button></h3><div class="faq-panel" id="faq-6"><div><p>Der Prototyp enthält zwei Designs: „Ilias“ in Smaragdgrün und „Sandra“ in Schwarz und Gold. Beide siehst du weiter oben auf dieser Seite.</p></div></div></div>
+          <div class="faq-item"><h3><button type="button" aria-expanded="false" aria-controls="faq-7">Wann erscheint Qwasar?</button></h3><div class="faq-panel" id="faq-7"><div><p>Einen Termin gibt es noch nicht. Über die Warteliste erfährst du, wann Qwasar startet.</p></div></div></div>
+          <div class="faq-item"><h3><button type="button" aria-expanded="false" aria-controls="faq-8">Was wird Qwasar kosten?</button></h3><div class="faq-panel" id="faq-8"><div><p>Es ist geplant, Qwasar kostenlos auf den Markt zu bringen. Verbindlich festgelegt wird das zum Start.</p></div></div></div>
+          <div class="faq-item"><h3><button type="button" aria-expanded="false" aria-controls="faq-9">Wie werden meine Daten verarbeitet?</button></h3><div class="faq-panel" id="faq-9"><div><p>Die Datenschutzerklärung für die App wird vor dem Start veröffentlicht. Diese Website verwendet kein Tracking und keine Cookies; im Browser wird nur lokal gespeichert, welche Dimension du zuletzt besucht hast.</p></div></div></div>
+        </div>
+      </section>
+
+      <section class="q-section q-wait" id="warteliste" data-stop="waitlist" aria-labelledby="wl-title">
+        <div class="q-copy center">
+          <h2 id="wl-title">Bereit für dein eigenes Universum?</h2>
+          <p class="lede">Erfahre, wann Qwasar startet, und begleite die Entwicklung von Anfang an.</p>
+        </div>
+        <form class="waitlist" id="waitlist" novalidate>
+          <div class="wl-row">
+            <label class="wl-label" for="wl-email">E-Mail-Adresse</label>
+            <input id="wl-email" name="email" type="email" autocomplete="email" inputmode="email" required aria-describedby="wl-msg wl-consent-text" placeholder="du@beispiel.de">
+            <button class="btn btn-primary" type="submit"><span class="wl-btn-text">Auf die Warteliste</span></button>
+          </div>
+          <label class="wl-consent"><input type="checkbox" name="consent" required><span id="wl-consent-text">Ich möchte per E-Mail erfahren, wann Qwasar startet. Meine Adresse wird nur dafür verwendet; ich kann die Einwilligung jederzeit widerrufen. Mehr dazu in der <button type="button" class="link" data-info="datenschutz">Datenschutzerklärung</button>.</span></label>
+          <p class="wl-msg" id="wl-msg" role="status" aria-live="polite"></p>
+        </form>
+      </section>
+
+      <section class="q-section q-return" id="ursprung" data-stop="return" aria-labelledby="re-title">
+        <div class="q-copy">
+          <h2 id="re-title">Jede Idee hat einen Ursprung.</h2>
+          <p class="lede">Willst du meine Geschichte erfahren?</p>
+          <p class="cta-row"><a class="btn btn-story" href="/geschichte" data-portal="story">Meine Geschichte entdecken</a></p>
+        </div>
+      </section>
+      <footer class="site-footer" data-footer></footer>
+    </div>
+  </main>
+
+  <template id="footer-tpl">
+    <div class="foot-brand"><span class="brand"><span class="brand-q">Q</span>wasar</span><p class="foot-claim">Beyond your limits.</p></div>
+    <nav class="foot-links" aria-label="Fußzeile">
+      <a href="/geschichte" data-go="story">Meine Geschichte</a>
+      <a href="/qwasar" data-go="qwasar">Qwasar</a>
+      <button type="button" class="link" data-info="contact">Kontakt</button>
+      <button type="button" class="link" data-info="impressum">Impressum</button>
+      <button type="button" class="link" data-info="datenschutz">Datenschutz</button>
+      <a href="/#riss" data-go="gateway">Zurück zum Riss</a>
+    </nav>
+  </template>
+
+  <dialog id="notice" class="sheet" aria-labelledby="notice-title">
+    <h2 id="notice-title"></h2>
+    <div id="notice-body"></div>
+    <form method="dialog"><button class="btn btn-quiet" type="submit">Schließen</button></form>
+  </dialog>
+  <dialog id="reader" class="sheet sheet-reader" aria-labelledby="reader-title">
+    <h2 id="reader-title"></h2>
+    <div id="reader-body"></div>
+    <form method="dialog"><button class="btn btn-quiet" type="submit">Zurück zur Geschichte</button></form>
+  </dialog>
+  <dialog id="lightbox" class="lightbox" aria-label="Vergrößerte App-Ansicht">
+    <form method="dialog"><button class="btn btn-quiet lightbox-close" type="submit">Schließen</button></form>
+    <div class="lightbox-scroll"><img id="lightbox-img" alt=""></div>
+    <p class="proto">Designvorschau, Prototyp</p>
+  </dialog>
+
+  <noscript><style>.site-nav .menu-toggle, .dots, .gw-tools, .device, .read-more, .scroll-hint, .zoom { display: none !important; }</style></noscript>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

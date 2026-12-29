@@ -1,0 +1,62 @@
+{
+  "home-ilias": {
+    "width": 1206,
+    "height": 2622,
+    "widths": [
+      360,
+      540,
+      800,
+      1206
+    ]
+  },
+  "home-sandra": {
+    "width": 1206,
+    "height": 2622,
+    "widths": [
+      360,
+      540,
+      800,
+      1206
+    ]
+  },
+  "nutrition-100": {
+    "width": 1206,
+    "height": 2622,
+    "widths": [
+      360,
+      540,
+      800,
+      1206
+    ]
+  },
+  "nutrition-50": {
+    "width": 1206,
+    "height": 2622,
+    "widths": [
+      360,
+      540,
+      800,
+      1206
+    ]
+  },
+  "onboarding": {
+    "width": 1206,
+    "height": 2091,
+    "widths": [
+      360,
+      540,
+      800,
+      1206
+    ]
+  },
+  "training": {
+    "width": 1206,
+    "height": 2622,
+    "widths": [
+      360,
+      540,
+      800,
+      1206
+    ]
+  }
+}

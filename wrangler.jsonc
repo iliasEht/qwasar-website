@@ -1,0 +1,11 @@
+{
+  // Qwasar-Webseite als eigenständiges Cloudflare-Workers-Projekt (nur statische Dateien, kein Worker-Code).
+  // WICHTIG: eigener Projektname – NICHT "fit-tracker" (das ist die bestehende App).
+  "name": "qwasar-website",
+  "compatibility_date": "2026-11-13",
+  "assets": {
+    "directory": "./dist",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "single-page-application"
+  }
+}

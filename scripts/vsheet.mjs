@@ -1,0 +1,10 @@
+import sharp from 'sharp';
+import { readdirSync } from 'node:fs';
+const [, , size, out, cols = 7] = process.argv;
+const dir = new URL('../reports/viewports/', import.meta.url).pathname;
+const order = ['riss', 'geschichte-prolog', 'geschichte-k1', 'geschichte-k4-zeitstrahl', 'geschichte-k5', 'geschichte-k6-finale', 'qwasar-hero', 'qwasar-onboarding', 'qwasar-designs', 'qwasar-training', 'qwasar-ernaehrung', 'qwasar-funktionen', 'qwasar-faq', 'qwasar-warteliste', 'qwasar-ursprung'];
+const files = order.map((n) => `${size}-${n}.png`).filter((f) => readdirSync(dir).includes(f));
+const [w, h] = size.split('x').map(Number);
+const c = +cols, r = Math.ceil(files.length / c), sw = Math.round(1900 / c), sh = Math.round(sw * h / w);
+const tiles = await Promise.all(files.map((f) => sharp(dir + f).resize(sw, sh).toBuffer()));
+await sharp({ create: { width: sw * c, height: sh * r, channels: 3, background: '#222' } }).composite(tiles.map((input, i) => ({ input, left: (i % c) * sw, top: Math.floor(i / c) * sh }))).jpeg({ quality: 82 }).toFile(out);
