@@ -46,10 +46,13 @@ void main(){
   vec3 n = normalize(vN);
   float dif = clamp(dot(n, normalize(vec3(-0.5, 0.7, 0.6))), 0.0, 1.0);
   float grain = vnoise(vP.xy*4.0 + vP.z*3.0)*0.6 + vnoise(vP.yz*11.0 + vP.x*7.0)*0.4;
-  vec3 base = mix(vec3(0.03, 0.034, 0.055), vec3(0.2, 0.2, 0.26), dif) * (0.55 + 0.9*grain) + uRim*0.06;
+  // Dunkles Gestein mit hellem Saum und feinen Lichtadern in der Farbe der Umgebung.
+  vec3 base = mix(vec3(0.012, 0.014, 0.026), vec3(0.085, 0.09, 0.13), dif) * (0.5 + 1.0*grain) + uRim*0.035;
   float fr = pow(1.0 - clamp(dot(n, vV), 0.0, 1.0), 2.5);
   float vein = smoothstep(0.035, 0.0, abs(vnoise(vP.xz*2.3 + vP.y*1.7) - 0.5));
-  vec3 col = base + uRim*fr*(0.3 + uHot*0.25) + vec3(1.0, 0.38, 0.1)*uHot*(vein*1.5 + smoothstep(0.74, 0.95, grain)*0.4);
+  float fine = smoothstep(0.02, 0.0, abs(vnoise(vP.xy*5.1 + vP.z*3.3 + 9.0) - 0.5));
+  vec3 col = base + uRim*fr*(0.55 + uHot*0.25) + uRim*(vein*0.3 + fine*0.12)*(1.0 - uHot)
+           + vec3(1.0, 0.38, 0.1)*uHot*(vein*1.5 + smoothstep(0.74, 0.95, grain)*0.4);
   gl_FragColor = vec4(col*uVis, 1.0);
 }`;
 const rockShader = (instanced: boolean) =>

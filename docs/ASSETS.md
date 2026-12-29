@@ -5,6 +5,9 @@
 Der Drache ist **kein zugekauftes, modelliertes oder KI-erzeugtes 3D-Modell**. Er wird vollständig im Code
 erzeugt (`src/gfx/dragon.ts`, `src/gfx/dragonShaders.ts`) und ist deshalb lizenzfrei und frei animierbar.
 
+Seit „Drache 2.0“ ist er nach dem Sternendrachen der App (Design Ilias) gestaltet: eine Lichtgestalt mit
+Sternbild (Punkte und Linien), Mähne und Schwingen aus Licht und Sternenstaub im Flug.
+
 Was vorhanden ist:
 
 - langer Körper aus 72 Gelenken, der sich wellenförmig bewegt; Kopf, Hals und Schweif folgen eigenen Kurven

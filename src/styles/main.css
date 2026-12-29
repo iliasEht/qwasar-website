@@ -667,3 +667,68 @@ body.story-cine .chapter > .beat:not(.is-on) *, body.story-cine .chapter > .beat
 .lightbox-close { min-height: 44px; }
 /* Touchgeräte: Von den Sternen der Sportarten-Symbole funkelt nur jeder dritte (weniger gleichzeitige Animationen). */
 @media (pointer: coarse) { .is-drawn .glyph .star:not(:nth-child(3n)) { animation: none; } }
+
+
+/* ───────── Geschichte 2.0: Lesen als Erlebnis ─────────
+   Jedes Kapitel hat eine eigene Lichtfarbe (passend zu seiner Nebelwelt). Text, Punkte, Lichtfaden und
+   Randschein folgen ihr mit weichem Übergang. Die Texte selbst sind unverändert. */
+@property --kap-col { syntax: '<color>'; inherits: true; initial-value: #c6b3ff; }
+body[data-view='story'] { --kap-col: #c6b3ff; --accent: var(--kap-col); transition: --kap-col 1.4s ease; }
+body[data-view='story'][data-kap='1'] { --kap-col: #a9c4ff; }
+body[data-view='story'][data-kap='2'] { --kap-col: #f0d08c; }
+body[data-view='story'][data-kap='3'] { --kap-col: #ff9cab; }
+body[data-view='story'][data-kap='4'] { --kap-col: #74e6d2; }
+body[data-view='story'][data-kap='5'] { --kap-col: #f3d68e; }
+body[data-view='story'][data-kap='6'] { --kap-col: #62f2b6; }
+
+.story-stage { counter-reset: kap; }
+.beat-head { counter-increment: kap; }
+.kicker::before { content: ''; align-self: center; width: 30px; height: 1px; background: linear-gradient(90deg, transparent, var(--accent)); margin-right: -4px; }
+
+body.story-cine .beat { font-size: clamp(1.125rem, 0.94rem + 0.62vw, 1.5rem); line-height: 1.55; }
+body.story-cine .chapter > .beat, body.story-cine .chapter > .beat:not(.x) { width: min(43vw, 34rem); }
+body.story-cine .beat > p:not(.kicker, .mark, .final) { max-width: 31ch; }
+body.story-cine .beat .lede { max-width: 26ch; }
+
+/* Randschein: dunkle Lesefläche links, getönt in der Kapitelfarbe; dazu eine weiche Vignette wie im Kino. */
+body.story-cine .story-scrim { background:
+  radial-gradient(70% 90% at -6% 50%, color-mix(in srgb, var(--kap-col) 13%, transparent), transparent 62%),
+  linear-gradient(90deg, rgba(3, 4, 7, 0.84) 0%, rgba(3, 4, 7, 0.56) 30%, rgba(3, 4, 7, 0) 56%),
+  radial-gradient(130% 105% at 62% 50%, transparent 52%, rgba(3, 4, 7, 0.62) 100%); }
+
+/* Lichtfaden: führt das Auge am Text entlang, mit einem Sternpunkt am Anfang. */
+body.story-cine .chapter > .beat:not(.beat-head, .beat-title, .beat-quote, .beat-final, .beat-timeline) { padding-left: 30px; }
+body.story-cine .chapter > .beat:not(.beat-head, .beat-title, .beat-quote, .beat-final, .beat-timeline)::before { content: ''; position: absolute; left: 4px; top: 0.5em; bottom: 0.3em; width: 1px;
+  background: linear-gradient(180deg, var(--kap-col), color-mix(in srgb, var(--kap-col) 30%, transparent) 55%, transparent); transform-origin: top; transition: transform 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) 0.1s; }
+body.story-cine .chapter > .beat:not(.beat-head, .beat-title, .beat-quote, .beat-final, .beat-timeline)::after { content: ''; position: absolute; left: 0; top: 0.5em; width: 9px; height: 9px; margin-top: -4px; border-radius: 50%;
+  background: #fff; box-shadow: 0 0 0 3px color-mix(in srgb, var(--kap-col) 35%, transparent), 0 0 18px 4px var(--kap-col); }
+body.story-cine .chapter > .beat:not(.is-on)::before { transform: scaleY(0); }
+
+/* Kapitelzahl als große Lichtkontur hinter der Überschrift. */
+body.story-cine .beat-head::before { content: counter(kap); position: absolute; left: -0.06em; top: -0.5em; z-index: -1; pointer-events: none;
+  font: 300 clamp(9rem, 4rem + 15vw, 19rem)/0.8 var(--serif); font-variation-settings: 'opsz' 144; letter-spacing: -0.04em; color: transparent;
+  -webkit-text-stroke: 1px color-mix(in srgb, var(--kap-col) 60%, transparent); opacity: 0.8;
+  -webkit-mask-image: linear-gradient(180deg, #000 30%, transparent 100%); mask-image: linear-gradient(180deg, #000 30%, transparent 100%); }
+body.story-cine .beat-head h2, body.story-cine .beat-title h1 { text-shadow: 0 1px 22px rgba(3, 4, 7, 0.9), 0 0 60px color-mix(in srgb, var(--kap-col) 30%, transparent); }
+
+/* Auftritt: Zeilen heben sich nacheinander, während der Block ein- und ausblendet. */
+body.story-cine .beat > * { transition: transform 1.1s cubic-bezier(0.2, 0.7, 0.2, 1); }
+body.story-cine .beat > *:nth-child(2) { transition-delay: 0.09s; }
+body.story-cine .beat > *:nth-child(3) { transition-delay: 0.18s; }
+/* Blöcke mit Schaltflächen bleiben an ihrem Platz, damit sie sofort sicher bedienbar sind. */
+body.story-cine .beat:not(.is-on, .beat-timeline, .beat-final, .beat-title) > * { transform: translateY(20px); }
+body.story-cine blockquote { padding-left: 0.5em; border-left: 1px solid color-mix(in srgb, var(--kap-col) 60%, transparent); }
+body.story-cine .mark-value { text-shadow: 0 0 46px color-mix(in srgb, var(--gold) 45%, transparent); }
+
+@media (max-aspect-ratio: 85/100) {
+  body.story-cine .chapter > .beat, body.story-cine .chapter > .beat:not(.x) { width: auto; }
+  body.story-cine .beat { font-size: clamp(1.0625rem, 0.9rem + 0.9vw, 1.25rem); line-height: 1.5; }
+  body.story-cine .beat > p:not(.kicker, .mark, .final) { max-width: none; }
+  body.story-cine .story-scrim { background:
+    radial-gradient(120% 60% at 50% 104%, color-mix(in srgb, var(--kap-col) 14%, transparent), transparent 66%),
+    linear-gradient(0deg, rgba(3, 4, 7, 0.92) 0%, rgba(3, 4, 7, 0.74) 36%, rgba(3, 4, 7, 0) 62%); }
+  body.story-cine .chapter > .beat:not(.beat-head, .beat-title, .beat-quote, .beat-final, .beat-timeline) { padding-left: 22px; }
+  body.story-cine .beat-head::before { font-size: clamp(7rem, 38vw, 11rem); top: -0.62em; }
+}
+/* Lesefassung (ohne 3D oder mit reduzierter Bewegung): gleiche Farbwelt, ruhiger Satz. */
+body:not(.story-cine) .story-stage { font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem); line-height: 1.6; }

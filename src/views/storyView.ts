@@ -101,6 +101,7 @@ export class StoryView implements View {
   leave() {
     this.active = false;
     document.body.classList.remove('story-cine', 'at-prolog');
+    delete document.body.dataset.kap;
     const r = document.getElementById('reader') as HTMLDialogElement;
     if (r.open) r.close();
   }
@@ -123,6 +124,7 @@ export class StoryView implements View {
       if (cur) a.setAttribute('aria-current', 'step'); else a.removeAttribute('aria-current');
     });
     this.readBtn.hidden = i < 1;
+    document.body.dataset.kap = String(Math.max(0, i));
     document.body.classList.toggle('at-prolog', i === 0);
     const hash = i > 0 ? '#' + CHAPTERS[i].id : '';
     if (location.hash !== hash) history.replaceState(null, '', location.pathname + hash);

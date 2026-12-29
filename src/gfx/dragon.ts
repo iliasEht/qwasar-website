@@ -1,10 +1,12 @@
 import * as THREE from 'three';
 import type { DragonState } from '../core/state';
 import { lerp, track, linear, clamp, smooth, damp } from '../core/math';
-import { EYE_FRAG, EYE_VERT, EYEGLOW_FRAG, FLOW_VERT, MANE_FRAG, MANE_VERT, SKIN_FRAG, SKIN_VERT, WING_FRAG, WING_VERT } from './dragonShaders';
+import { EYE_FRAG, EYE_VERT, EYEGLOW_FRAG, FLOW_VERT, LINK_FRAG, LINK_VERT, MANE_FRAG, MANE_VERT, SKIN_FRAG, SKIN_VERT, STAR_FRAG, STAR_VERT, TRAIL_FRAG, TRAIL_VERT, WING_FRAG, WING_VERT } from './dragonShaders';
 
 /**
- * Der Drache: ein vollständig prozedurales, animierbares Modell eines chinesischen Blitzdrachen.
+ * Der Drache: ein vollständig prozedurales, animierbares Modell eines chinesischen Blitzdrachen,
+ * gestaltet nach dem Sternendrachen der App (Design Ilias): dunkler Körper, der von innen leuchtet,
+ * Sternbild aus Punkten und Linien, Mähne und Schwingen aus Licht, Sternenstaub im Flug.
  *  - Wirbelsäule aus 72 Gelenken; Körper als Schlauch mit Schuppenmaterial, der jedem Gelenk folgt
  *  - Kopf aus geformten Querschnitten (Brauenwülste, Nasenkuppe), beweglicher Kiefer, Zähne,
  *    verzweigtes Geweih, Barteln, Augen mit Lidern, flammenartige Mähne
@@ -96,16 +98,17 @@ function taperTube(pts: THREE.Vector3[], r0: number, r1: number, radial = 8, ste
 
 /** Flammenförmiges Blatt (Mähne, Rückenkamm): Wurzel im Ursprung, wächst entlang +Y und biegt sich nach −X. */
 function bladeGeometry(): THREE.BufferGeometry {
-  const pos: number[] = [], idx: number[] = [];
+  const pos: number[] = [], idx: number[] = [], side: number[] = [];
   const steps = 9;
   for (let i = 0; i <= steps; i++) {
     const t = i / steps;
     const cx = -0.62 * Math.pow(t, 1.7) + 0.05 * Math.sin(t * 9), w = 0.11 * Math.sin(Math.PI * Math.pow(t, 0.5)) * (1 - t * 0.4) + 0.003;
-    pos.push(cx - w, t, 0, cx + w * 0.8, t, 0);
+    pos.push(cx - w, t, 0, cx + w * 0.8, t, 0); side.push(-1, 1);
   }
   for (let i = 0; i < steps; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('aSide', new THREE.Float32BufferAttribute(side, 1));
   g.setIndex(idx);
   return g;
 }
@@ -117,6 +120,9 @@ function orient(dir: THREE.Vector3, normal: THREE.Vector3): THREE.Quaternion {
   const x = new THREE.Vector3().crossVectors(y, z);
   return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
 }
+
+/** Sternpunkt des Sternbilds: an einem Gelenk (Winkel um den Körper, Abstand) oder am Kopf/Geweih (feste Lage). */
+interface StarDef { joint: number; a: number; r: number; off?: THREE.Vector3; horn?: boolean }
 
 interface ManeDef { joint: number; off: THREE.Vector3; q: THREE.Quaternion; size: number; grow: number }
 
@@ -151,8 +157,18 @@ export class Dragon {
   private m4 = new THREE.Matrix4(); private sc = new THREE.Vector3();
   private limbIdx = 0; private knobIdx = 0; private clawIdx = 0;
   private fingers: THREE.Vector3[][] = [[], [], [], [], []];
+  // Sternbild und Sternenstaub
+  private starDefs: StarDef[] = [];
+  private starPos!: Float32Array; private starGeo!: THREE.BufferGeometry;
+  private linkPos!: Float32Array; private linkGeo!: THREE.BufferGeometry; private linkIdx: number[] = [];
+  private lightU = { uCol: { value: new THREE.Vector3(0.3, 1, 0.7) }, uI: { value: 1 }, uTime: { value: 0 }, uPx: { value: 400 }, uS: { value: 1 } };
+  private linkU = { uCol: this.lightU.uCol, uI: { value: 1 } };
+  private trail: THREE.Points | null = null; private trailPos!: Float32Array; private trailBirth!: Float32Array;
+  private trailU = { uCol: this.lightU.uCol, uI: { value: 1 }, uTime: this.lightU.uTime, uPx: this.lightU.uPx, uS: this.lightU.uS };
+  private trailNext = 0; private trailDebt = 0; private rnd = 7;
 
-  constructor(private scene: THREE.Scene, ghost = false) {
+  /** @param detail Anteil der Sternpunkte und des Sternenstaubs (Smartphones: weniger). */
+  constructor(private scene: THREE.Scene, ghost = false, detail = 1) {
     for (let i = 0; i < N; i++) { this.jp.push(new THREE.Vector3()); this.jq.push(new THREE.Quaternion()); }
     this.u.uGhost.value = ghost ? 1 : 0;
     const shared = this.u;
@@ -266,7 +282,7 @@ export class Dragon {
     this.wingGeo.setAttribute('uv', new THREE.BufferAttribute(wuv, 2));
     this.wingGeo.setIndex(widx);
     this.d.push(this.wingGeo);
-    const wings = new THREE.Mesh(this.wingGeo, mat(WING_VERT, WING_FRAG, { side: THREE.DoubleSide, transparent: true, depthWrite: false }));
+    const wings = new THREE.Mesh(this.wingGeo, mat(WING_VERT, WING_FRAG, { side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
     wings.frustumCulled = false; wings.renderOrder = 2;
     this.rig.add(wings);
 
@@ -309,6 +325,11 @@ export class Dragon {
       const size = (i < ROOT ? 0.52 : lerp(0.44, 0.2, smooth(clamp((t - 0.2) / 0.6)))) * (0.82 + 0.36 * ((i * 13) % 3) / 2);
       this.maneDefs.push({ joint: i, off: new THREE.Vector3(0, 0.93, 0), q: orient(crestDir, Z), size, grow: 0.55 });
     }
+    // Flankenhaar: Lichtsträhnen entlang beider Seiten, wie beim Drachen der App
+    for (let i = ROOT - 6; i < N - 8; i += 2) for (const s of [1, -1]) {
+      const t = i / (N - 1);
+      this.maneDefs.push({ joint: i, off: new THREE.Vector3(0, -0.25 + ((i * 5) % 3) * 0.2, s * 0.9), q: orient(new THREE.Vector3(-0.86, -0.12 + ((i * 3) % 4) * 0.1, s * 0.42), new THREE.Vector3(0, 1, 0)), size: lerp(0.5, 0.24, clamp(t * 1.2)) * (0.8 + ((i * 11) % 4) * 0.12), grow: 0.45 });
+    }
     // Schweifquaste
     for (let k = 0; k < 11; k++) {
       const a = (k / 11) * Math.PI * 2;
@@ -320,9 +341,64 @@ export class Dragon {
     const ph = new Float32Array(this.maneDefs.length);
     for (let i = 0; i < ph.length; i++) ph[i] = (i * 0.618) % 1;
     blade.setAttribute('aPhase', new THREE.InstancedBufferAttribute(ph, 1));
-    this.mane = new THREE.InstancedMesh(blade, mat(MANE_VERT, MANE_FRAG, { side: THREE.DoubleSide }), this.maneDefs.length);
-    this.mane.frustumCulled = false;
+    this.mane = new THREE.InstancedMesh(blade, mat(MANE_VERT, MANE_FRAG, { side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), this.maneDefs.length);
+    this.mane.frustumCulled = false; this.mane.renderOrder = 3;
     this.rig.add(this.mane);
+
+    // ── Sternbild: Punkte auf und knapp über dem Körper, verbunden durch feine Linien ──
+    const rand = () => { this.rnd = (this.rnd * 16807) % 2147483647; return this.rnd / 2147483647; };
+    const stars = this.starDefs;
+    for (const s of [1, -1]) {
+      for (const [x, y, z] of [[-1.52, 1.68, 0.33], [-0.27, 1.2, 0.56], [-1.25, 1.18, 0.8], [-1.0, 1.8, 0.57], [-0.78, 0.3, 0.62], [-0.72, 0.8, 0.42]])
+        stars.push({ joint: -1, a: 0, r: 0, off: new THREE.Vector3(x, y, z * s), horn: true });
+      stars.push({ joint: -1, a: 0, r: 0, off: new THREE.Vector3(0.44, 0.33, 0.2 * s) }, { joint: -1, a: 0, r: 0, off: new THREE.Vector3(1.1, 0.2, 0.14 * s) }, { joint: -1, a: 0, r: 0, off: new THREE.Vector3(0.1, 0.1, 0.4 * s) });
+    }
+    stars.push({ joint: -1, a: 0, r: 0, off: new THREE.Vector3(1.28, 0, 0) }, { joint: -1, a: 0, r: 0, off: new THREE.Vector3(0.75, 0.24, 0) });
+    const step = detail >= 0.9 ? 1 : 2;
+    for (let i = 1; i < N - 1; i += step) {
+      const k = i < N - 14 ? 2 : 1;
+      for (let j = 0; j < k; j++) stars.push({ joint: i, a: rand() * Math.PI * 2, r: 1.0 + rand() * rand() * 0.55 });
+    }
+    const K = stars.length;
+    this.starPos = new Float32Array(K * 3);
+    const sSize = new Float32Array(K), sPh = new Float32Array(K);
+    for (let i = 0; i < K; i++) { sSize[i] = (0.15 + 0.34 * Math.pow(rand(), 2.2)) * (stars[i].horn ? 0.8 : 1); sPh[i] = rand(); }
+    this.starGeo = new THREE.BufferGeometry();
+    this.starGeo.setAttribute('position', new THREE.BufferAttribute(this.starPos, 3).setUsage(THREE.DynamicDrawUsage));
+    this.starGeo.setAttribute('aSize', new THREE.BufferAttribute(sSize, 1));
+    this.starGeo.setAttribute('aPhase', new THREE.BufferAttribute(sPh, 1));
+    const add2 = <T extends THREE.Object3D>(o: T, parent: THREE.Object3D, order: number) => { o.frustumCulled = false; o.renderOrder = order; parent.add(o); return o; };
+    const lightMat = (vert: string, frag: string, uni: Record<string, THREE.IUniform>) => { const m = new THREE.ShaderMaterial({ vertexShader: vert, fragmentShader: frag, uniforms: uni, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }); this.d.push(m); return m; };
+    this.d.push(this.starGeo);
+    add2(new THREE.Points(this.starGeo, lightMat(STAR_VERT, STAR_FRAG, this.lightU)), this.rig, 6);
+    // Verbindungen: jeweils zu den nächsten Punkten der Reihe, dazu einzelne weitere Brücken.
+    const la: number[] = [];
+    for (let i = 0; i < K - 1; i++) {
+      const push = (j: number, alpha: number) => { if (j < K && stars[i].joint >= 0 === stars[j].joint >= 0) { this.linkIdx.push(i, j); la.push(alpha, alpha); } };
+      push(i + 1, 0.3 + rand() * 0.3);
+      if (rand() < 0.55) push(i + 2, 0.14 + rand() * 0.2);
+      if (rand() < 0.2) push(i + 5, 0.1 + rand() * 0.12);
+    }
+    this.linkPos = new Float32Array(this.linkIdx.length * 3);
+    this.linkGeo = new THREE.BufferGeometry();
+    this.linkGeo.setAttribute('position', new THREE.BufferAttribute(this.linkPos, 3).setUsage(THREE.DynamicDrawUsage));
+    this.linkGeo.setAttribute('aA', new THREE.Float32BufferAttribute(la, 1));
+    this.d.push(this.linkGeo);
+    add2(new THREE.LineSegments(this.linkGeo, lightMat(LINK_VERT, LINK_FRAG, this.linkU)), this.rig, 5);
+
+    // ── Sternenstaub (nur die Hauptgestalt) ──
+    if (!ghost) {
+      const M = Math.round(170 * detail);
+      this.trailPos = new Float32Array(M * 3); this.trailBirth = new Float32Array(M).fill(-100);
+      const seed = new Float32Array(M * 3);
+      for (let i = 0; i < seed.length; i++) seed[i] = rand();
+      const tg = new THREE.BufferGeometry();
+      tg.setAttribute('position', new THREE.BufferAttribute(this.trailPos, 3).setUsage(THREE.DynamicDrawUsage));
+      tg.setAttribute('aBirth', new THREE.BufferAttribute(this.trailBirth, 1).setUsage(THREE.DynamicDrawUsage));
+      tg.setAttribute('aSeed', new THREE.BufferAttribute(seed, 3));
+      this.d.push(tg);
+      this.trail = add2(new THREE.Points(tg, lightMat(TRAIL_VERT, TRAIL_FRAG, this.trailU)), scene, 6);
+    }
 
     this.group.add(this.rig);
     scene.add(this.group);
@@ -345,9 +421,10 @@ export class Dragon {
     this.claws.setMatrixAt(this.clawIdx++, this.m4);
   }
 
-  update(d: DragonState, dt: number, time: number, env: { colA: readonly number[]; colB: readonly number[]; colC: readonly number[] }, cam: THREE.Camera) {
+  update(d: DragonState, dt: number, time: number, env: { colA: readonly number[]; colB: readonly number[]; colC: readonly number[] }, cam: THREE.PerspectiveCamera, px = 800) {
     const shown = d.vis > 0.01 && d.scale > 0.001;
     this.group.visible = shown;
+    if (this.trail) { this.trail.visible = shown; if (!shown && this.primed) { this.trailBirth.fill(-100); this.trail.geometry.attributes.aBirth.needsUpdate = true; } }
     for (const g of this.eyeGlow) g.visible = shown;
     if (!shown) { this.primed = false; return; }
     const m = clamp(d.maturity);
@@ -377,7 +454,7 @@ export class Dragon {
     u.uBack.value.set(lerp(0.015, 0.0, d.tone), lerp(0.36, 0.42, d.tone), lerp(0.27, 0.24, d.tone));
     u.uBelly.value.set(lerp(0.42, 0.86, 0.3 + 0.7 * m), lerp(0.66, 0.74, m), lerp(0.5, 0.36, m));
     u.uGold.value.set(0.96, 0.76, 0.36);
-    u.uGlow.value.set(lerp(0.36, 0.3, d.tone), 1, lerp(0.8, 0.72, d.tone));
+    u.uGlow.value.set(lerp(0.16, 0.1, d.tone), 1, lerp(0.5, 0.42, d.tone));
     if (d.warm > 0) {
       const w = d.warm, b = u.uBack.value, g = u.uGlow.value;
       b.set(lerp(b.x, 0.36, w), lerp(b.y, 0.17, w), lerp(b.z, 0.03, w));
@@ -567,14 +644,55 @@ export class Dragon {
         this.v1.copy(def.off).multiplyScalar(r).applyQuaternion(jq[def.joint]).add(jp[def.joint]);
         this.q2.copy(jq[def.joint]).multiply(def.q);
       }
-      const sz = def.size * lerp(def.grow, 1, m) * (0.7 + 0.3 * d.vitality) * (1 - 0.3 * d.slump);
+      const sz = def.size * 1.35 * lerp(def.grow, 1, m) * (0.7 + 0.3 * d.vitality) * (1 - 0.3 * d.slump);
       this.m4.compose(this.v1, this.q2, this.sc.setScalar(sz));
       this.mane.setMatrixAt(i, this.m4);
     }
     this.mane.instanceMatrix.needsUpdate = true;
 
+    // ── Sternbild ──
+    const sp = this.starPos, sd = this.starDefs;
+    const hornS = lerp(0.34, 1, m);
+    for (let i = 0; i < sd.length; i++) {
+      const def = sd[i];
+      if (def.joint < 0) {
+        this.v1.copy(def.off!); if (def.horn) this.v1.multiplyScalar(hornS);
+        this.v1.multiplyScalar(hs).applyQuaternion(this.head.quaternion).add(this.head.position);
+      } else {
+        const r = radius(def.joint / (N - 1)) * def.r;
+        this.v1.set(0, Math.cos(def.a) * r, Math.sin(def.a) * r * 0.9).applyQuaternion(jq[def.joint]).add(jp[def.joint]);
+      }
+      sp[i * 3] = this.v1.x; sp[i * 3 + 1] = this.v1.y; sp[i * 3 + 2] = this.v1.z;
+    }
+    const lp = this.linkPos, li = this.linkIdx;
+    for (let i = 0; i < li.length; i++) { const o = li[i] * 3; lp[i * 3] = sp[o]; lp[i * 3 + 1] = sp[o + 1]; lp[i * 3 + 2] = sp[o + 2]; }
+    this.starGeo.attributes.position.needsUpdate = true; this.linkGeo.attributes.position.needsUpdate = true;
+    const lu = this.lightU;
+    const li2 = d.vis * (0.3 + 0.7 * d.energy) * (0.45 + 0.55 * d.vitality) * (1 - 0.35 * d.hurt);
+    lu.uI.value = li2 * (this.u.uGhost.value ? 0.5 : 1); this.linkU.uI.value = li2 * 0.42 * (this.u.uGhost.value ? 0.5 : 1);
+    lu.uTime.value = time; lu.uS.value = d.scale; lu.uPx.value = px * 0.5 * cam.projectionMatrix.elements[5];
+    lu.uCol.value.copy(u.uGlow.value);
+    if (this.u.uGhost.value) lu.uCol.value.set(0.62, 0.72, 1.0);
+
     // ── Augenleuchten (auch in völliger Dunkelheit sichtbar) ──
     this.group.updateMatrixWorld(true);
+    // ── Sternenstaub: löst sich im Flug vom Körper, vor allem vom hinteren Teil ──
+    if (this.trail && dt > 0) {
+      const rand = () => { this.rnd = (this.rnd * 16807) % 2147483647; return this.rnd / 2147483647; };
+      this.trailDebt += dt * (3 + 46 * clamp(speed)) * d.energy * d.vis * (0.3 + 0.7 * d.vitality) * (this.trailBirth.length / 170);
+      const M = this.trailBirth.length;
+      let n = Math.min(8, Math.floor(this.trailDebt)); this.trailDebt -= n;
+      while (n-- > 0) {
+        const j = Math.min(N - 1, Math.floor(ROOT * 0.5 + Math.pow(rand(), 0.7) * (N - ROOT * 0.5)));
+        const r = radius(j / (N - 1)) * (0.6 + rand() * 0.7), a = rand() * Math.PI * 2;
+        this.v1.set(0, Math.cos(a) * r, Math.sin(a) * r).applyQuaternion(jq[j]).add(jp[j]).applyMatrix4(this.rig.matrixWorld);
+        const k = this.trailNext; this.trailNext = (k + 1) % M;
+        this.trailPos[k * 3] = this.v1.x; this.trailPos[k * 3 + 1] = this.v1.y; this.trailPos[k * 3 + 2] = this.v1.z;
+        this.trailBirth[k] = time;
+      }
+      this.trail.geometry.attributes.position.needsUpdate = true; this.trail.geometry.attributes.aBirth.needsUpdate = true;
+      this.trailU.uI.value = d.vis * (0.35 + 0.65 * d.energy);
+    }
     this.eyeGlowU.uI.value = open * (0.25 + 0.9 * d.energy) * d.vis;
     this.eyeGlowU.uCol.value.copy(u.uGlow.value);
     for (let k = 0; k < 2; k++) {
@@ -595,6 +713,7 @@ export class Dragon {
     this.d.forEach((x) => x.dispose());
     this.group.removeFromParent();
     for (const g of this.eyeGlow) g.removeFromParent();
+    this.trail?.removeFromParent();
     void this.scene;
   }
 }

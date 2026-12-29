@@ -65,6 +65,14 @@ void main(){
   vec3 col = vec3(0.008, 0.011, 0.022);
   col += (cA*pow(n1, 2.2)*1.6 + cB*pow(n2, 2.0)*1.3 + cC*pow(n1*n3, 2.4)*2.1) * uNebula * boost * (1.0 - 0.62*dust);
   col += mix(cA, cB, 0.5 + 0.5*p.y) * uLift * (0.3 + 0.28*n1 - 0.25*dot(p, p));
+  #if OCT >= 4
+  // Lichtschleier: feine, geschwungene Fäden im Nebel und einzelne weiche Lichtinseln (nur auf stärkeren Geräten).
+  float f1 = fbm(q*1.7 + vec2(n1*2.2, -n2*1.6) + uPar*0.9 + 13.0);
+  float f2 = fbm(q*2.9 + vec2(-n2*1.8, n1*2.4) + uPar*1.3 + 31.0);
+  float veil = pow(clamp(1.0 - abs(f1*2.0 - 1.0)*1.6, 0.0, 1.0), 9.0) + 0.6*pow(clamp(1.0 - abs(f2*2.0 - 1.0)*1.9, 0.0, 1.0), 12.0);
+  col += mix(cB, cC, 0.55) * veil * 0.42 * uNebula * (0.35 + 0.65*n1) * (1.0 - 0.7*dust);
+  col += cC * pow(n2*n3, 3.0) * 0.9 * uNebula * (1.0 - dust);
+  #endif
 
   // Ferne, sehr feine Sterne in zwei Größenordnungen.
   for (int k = 0; k < 2; k++) {

@@ -39,8 +39,8 @@ export class Stage {
     this.sky = new Sky(this.scene, this.quality);
     this.galaxy = new Galaxy(this.scene, this.quality);
     this.props = new Props(this.scene, this.quality);
-    this.dragon = new Dragon(this.scene);
-    this.ghost = new Dragon(this.scene, true);
+    this.dragon = new Dragon(this.scene, false, this.quality.mobile ? 0.5 : 1);
+    this.ghost = new Dragon(this.scene, true, 0.5);
     if (this.quality.bloom) {
       // Kantenglättung trotz Nachbearbeitung: mehrfach abgetastetes Zwischenbild.
       const target = new THREE.WebGLRenderTarget(256, 256, { samples: this.quality.tier === 'high' ? 4 : 2, type: THREE.HalfFloatType });
@@ -113,8 +113,8 @@ export class Stage {
     this.galaxy.update(s, time, cam, this.h * dpr);
     this.sky.update(s, time, cam, this.w * dpr, this.h * dpr, portrait, this.galaxy.lens);
     this.props.update(s, time, cam, this.h * dpr, portrait);
-    this.dragon.update(s.dragon, dt, time, s.env, cam);
-    this.ghost.update(s.ghost, dt, time, s.env, cam);
+    this.dragon.update(s.dragon, dt, time, s.env, cam, this.h * dpr);
+    this.ghost.update(s.ghost, dt, time, s.env, cam, this.h * dpr);
     if (this.composer) this.composer.render(dt); else this.renderer.render(this.scene, cam);
 
     const v = s.env.veil;

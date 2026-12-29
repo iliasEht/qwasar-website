@@ -166,3 +166,27 @@ Einordnung: Mit 3D begrenzt hier die Software-Darstellung die Bildrate beim Scro
 - Prüfung auf dem echten Smartphone (das ist die eigentliche Abnahme).
 - Im Seitenfluss-Layout (kleine Geräte) ist die Ernährungsszene kürzer inszeniert als in der fixierten Fassung.
 - Neue Lighthouse-Messung steht aus.
+
+# Nachtrag: Drache 2.0 und Gestaltung der Geschichte
+
+Branch `claude/dragon-story`. `main` ist unverändert. Texte, Kapitel und Fakten der Geschichte wurden nicht angefasst.
+
+## Drache (Vorlage: Sternendrache der App, Design Ilias)
+- **Lichtgestalt statt Schuppenpanzer** (`src/gfx/dragonShaders.ts`): dunkler Körper mit leuchtender Kontur, Lichtfäden in den Schuppenfugen, Lichtsträhnen, Sternpunkten und einem ruhigen Eigenpuls vom Kopf zum Schweif. Farbe: Smaragd wie in der App; Gold nur noch als seltener Akzent. Das Design Sandra färbt dieselbe Gestalt weiterhin in Feuer um.
+- **Sternbild über dem Körper** (`src/gfx/dragon.ts`): Sternpunkte mit Strahlenkreuz auf Körper, Kopf und Geweihspitzen, verbunden durch feine Linien; sie bewegen sich mit jedem Gelenk.
+- **Mähne, Rückenkamm, neues Flankenhaar und Schwingen aus Licht** (additiv, wehen im Flugwind). Geweih, Barteln und Flügelknochen als Lichtadern.
+- **Sternenstaub**: Im Flug lösen sich Funken vom Körper und verglühen im Raum; Menge folgt Tempo, Energie und Lebenskraft.
+- Zustände der Regie (matt und klein bis kraftvoll, verletzt, Spiegelgestalt) wirken unverändert auf die neue Gestalt.
+- Der Drache bleibt prozedural, kein modelliertes Asset. Die App-Vorlage hat keine Flügel; hier sind sie als Lichtschleier erhalten, weil die Kapitel sie erzählerisch nutzen.
+
+## Geschichte
+- **Kapitelfarben**: jedes Kapitel hat eine Lichtfarbe passend zu seiner Nebelwelt; Kennzeile, Punktnavigation, Lichtfaden und Randschein wechseln weich mit.
+- **Lesen**: größerer Fließtext mit begrenzter Zeilenlänge, Lichtfaden mit Sternpunkt neben jedem Textblock, Kapitelzahl als große Lichtkontur hinter der Überschrift, Zeilen heben sich beim Erscheinen nacheinander, Kinovignette.
+- **Hintergrund** (`src/gfx/sky.ts`): feine Lichtschleier und Lichtinseln im Nebel (auf Geräten ab mittlerer Stufe). Gestein dunkler, mit hellem Saum und Lichtadern (`src/gfx/props.ts`).
+- Standbilder für die Fassung ohne 3D neu aufgenommen (Software-Darstellung).
+
+## Prüfungen (emuliertes Chromium, Software-Darstellung; keine echten Geräte)
+- Während der Arbeit gefunden und behoben: ungültige Shader-Werte (Potenz mit negativer Basis) ließen das Bild mit Bloom weiß überstrahlen.
+- Bildrate emuliertes Handy (393 × 852): Ruhe 60, Scrollen der Geschichte 47,5; mit 4-facher CPU-Drosselung 29–38 beim Scrollen (vorher 24–26). Kein Rückschritt messbar.
+- Playwright: vollständiger Durchlauf 99 bestanden, 1 fehlgeschlagen (Zeitstrahl am Handy: die Auftrittsbewegung störte das Antippen im Test); nach der Korrektur liefen alle Funktionstests erneut durch: 81 bestanden, 0 fehlgeschlagen, 5 übersprungen. Die 19 Bildschirmgrößen wurden nach der Korrektur nicht noch einmal geprüft.
+- Bildschirmfotos: `reports/drache-2.0/`.
