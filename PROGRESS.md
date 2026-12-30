@@ -218,6 +218,13 @@ Branch `claude/website-3`, nur lokal, **nicht gepusht**. `main` ist unverändert
 - Bei reduzierter Bewegung ist all das abgeschaltet.
 - Rückgrat und Gelenke sind nach Augenmaß auf die vorhandenen Grafiken gesetzt. Für ein echtes Flügelschlagen oder ein sich öffnendes Maul bräuchte es die Grafik in getrennten Ebenen (Kopf, Kiefer, Körper, Beine).
 
+## Nachtrag: 3D-Drache
+- Der Drache ist jetzt ein echtes 3D-Modell (`src/proto/assets/qwasar-drache.glb`, 40.000 Dreiecke, 1,1 MB). Erzeugt über Higgsfield: zuerst ein Referenzbild (Drache gestreckt, Seitenansicht), daraus Bild-zu-3D (Meshy 7). Kosten: 40 Credits. Das Modell ist dem Drachen der App nachempfunden, nicht aus dessen Grafik abgeleitet.
+- `src/proto/dragon3d.ts`: Das Modell bekommt ein Rückgrat aus 48 Punkten. Der Kopf wird geführt, der Körper folgt als Kette; der Shader setzt jeden Punkt des Modells an seine Stelle des Rückgrats. Dazu Schlängelwelle, laufende Beine, wehende Mähne, Sternpunkte, Lichtpuls und ein Lichtsaum. Die Farbe kommt aus der Welt (Smaragd bzw. matt-violett), die Bemalung des Modells liefert nur Hell und Dunkel.
+- Szenen: Flug aus der Tiefe des Risses auf den Betrachter zu, Kreisen um die schwarzen Löcher, Schleifen in Kapitel 1, Absinken und Liegen auf dem Asteroiden, erhobener Kopf beim letzten Blick, Umkreisen des Smartphones.
+- Die gemalten Drachen-Ebenen aus `sprites.ts` werden nur noch für die schwarzen Löcher genutzt; die Originalgrafiken erscheinen als Bild, wenn WebGL fehlt.
+- Offen: Kiefer und Augen sind nicht einzeln beweglich (das Modell hat kein eigenes Skelett). Fünf Drachen mit je 40.000 Dreiecken sind auf schwachen Handys ungeprüft; gezeichnet werden nur sichtbare. Das Skript wiegt mit three.js jetzt rund 650 kB.
+
 ## App-Aufnahmen
 - App lokal aus `fit-tracker/public` gestartet, Onboarding mit erfundenen Angaben durchlaufen (männlich, 30 Jahre, 180 cm, 80 kg, „Sportlicher werden“, Krafttraining, 4 Tage, Gym). Keine echten Daten; der fest hinterlegte Gewichtswert im App-Code erscheint nicht.
 - Schriften der App (Google Fonts) wurden für die Aufnahme lokal aus `@fontsource` eingesetzt, weil externe Adressen hier gesperrt sind.

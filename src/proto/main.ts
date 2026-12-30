@@ -3,13 +3,15 @@
  * Eine Bildschleife berechnet aus Scrollposition und Zeit den Zustand aller Ebenen.
  * Die Scrollposition wird nie verändert; nichts hält das Scrollen fest.
  */
-import { createSprites, sprite, toScreen, RIG_FLY, type Sprite, type Rig } from './sprites';
+import { createSprites, sprite, type Sprite } from './sprites';
+import { createStage, NS, type Dragon } from './dragon3d';
 import { createFx, type Tone } from './fx';
 import dragonFullUrl from './assets/q-dragon-ernaehrung.webp';
 import dragonFlyUrl from './assets/q-dragon-fortschritt.webp';
 import holeEmeraldUrl from './assets/q-blackhole.webp';
 import holeVioletUrl from './assets/hole.webp';
 import spaceUrl from './assets/space.webp';
+import modelUrl from './assets/qwasar-drache.glb?url';
 import clipHeuteUrl from './assets/app-heute.mp4';
 import clipTrainingUrl from './assets/app-training.mp4';
 import posterHeuteUrl from './assets/app-heute.webp';
@@ -84,82 +86,45 @@ function drawSky(t: number) {
 const glCanvas = $<HTMLCanvasElement>('#gl');
 const sprites = createSprites(glCanvas);
 const fx = createFx($<HTMLCanvasElement>('#fx'), innerWidth < 800 ? 260 : 520);
-const VIOLETISH: [number, number, number] = [0.86, 0.83, 1.12];
-const S = {
-  storyHole: sprite({ twinkle: 0, swirl: 0.05 }), storyDragon: sprite({ tint: VIOLETISH }),
-  qFar: sprite(), qHole: sprite({ twinkle: 0, swirl: 0.05 }), qDragon: sprite(),
-  flyer: sprite(),
-  k1Dragon: sprite({ tint: VIOLETISH }),
-  appHole: sprite({ twinkle: 0, swirl: 0.06 }), appFlyer: sprite(),
-};
-if (sprites) {
-  sprites.add(holeVioletUrl, S.storyHole); sprites.add(dragonFlyUrl, S.storyDragon, RIG_FLY);
-  sprites.add(dragonFlyUrl, S.qFar, RIG_FLY); sprites.add(holeEmeraldUrl, S.qHole); sprites.add(dragonFlyUrl, S.qDragon, RIG_FLY);
-  sprites.add(dragonFlyUrl, S.flyer, RIG_FLY);
-  sprites.add(dragonFlyUrl, S.k1Dragon, RIG_FLY);
-  sprites.add(holeEmeraldUrl, S.appHole); sprites.add(dragonFlyUrl, S.appFlyer, RIG_FLY);
-} else {
-  // Ohne WebGL2: dieselben Originalgrafiken als ruhige Bilder, damit keine Fläche leer bleibt.
+const S = { storyHole: sprite({ twinkle: 0, swirl: 0.05 }), qHole: sprite({ twinkle: 0, swirl: 0.05 }), appHole: sprite({ twinkle: 0, swirl: 0.06 }) };
+if (sprites) { sprites.add(holeVioletUrl, S.storyHole); sprites.add(holeEmeraldUrl, S.qHole); sprites.add(holeEmeraldUrl, S.appHole); }
+/** Die Drachen: ein 3D-Modell, mehrfach auf der Bühne. */
+const stage = createStage($<HTMLCanvasElement>('#d3'), modelUrl);
+const MATT = { deep: [0.05, 0.05, 0.11] as [number, number, number], bright: [0.66, 0.64, 0.9] as [number, number, number], rim: [0.72, 0.66, 1] as [number, number, number] };
+const D = stage ? { story: stage.add(), q: stage.add(), flyer: stage.add(), k1: stage.add(), app: stage.add() } : null;
+if (D) { Object.assign(D.story, MATT); Object.assign(D.k1, MATT); }
+if (!stage) {
+  // Ohne WebGL: die Originalgrafiken der App als ruhige Bilder, damit keine Fläche leer bleibt.
   body.classList.add('no-gl');
   const still = (parent: string, url: string, cls: string) => { const i = new Image(); i.src = url; i.alt = ''; i.decoding = 'async'; i.className = `fallback-art ${cls}`; $<HTMLElement>(parent).prepend(i); };
   still('.half-story', dragonFlyUrl, 'fa-story'); still('.half-qwasar', dragonFullUrl, 'fa-qwasar'); still('#kapitel-1 .stage', dragonFlyUrl, 'fa-k1');
 }
 const nebula = $<HTMLElement>('#nebula');
 nebula.style.setProperty('--nebula', `url("${spaceUrl}")`);
-const alive = !!sprites && !reduced;
+const alive = !!stage && !reduced;
 
-/** Lidschlag: die Augen glühen und schließen sich alle paar Sekunden kurz. */
-function blink(t: number, seed: number) {
-  const ph = (t + seed) % (4.6 + (seed % 3)), shimmer = 0.9 + 0.1 * Math.sin(t * 3.1 + seed);
-  return (ph < 0.16 ? Math.abs(ph - 0.08) / 0.08 : 1) * shimmer;
-}
-/** Sternenstaub löst sich von den hellen Punkten des Körpers und bleibt hinter der Bewegung zurück. */
-const lastPos = new Map<Sprite, [number, number]>(), carry = new Map<Sprite, number>();
-function dust(s: Sprite, rig: Rig, rate: number, tone: Tone, size = 1) {
-  const prev = lastPos.get(s) ?? [s.x, s.y]; lastPos.set(s, [s.x, s.y]);
-  if (!alive || s.alpha < 0.2 || rate <= 0) return;
-  const vx = (s.x - prev[0]) / dt, vy = (s.y - prev[1]) / dt;
-  let n = (carry.get(s) ?? 0) + rate * dt * s.alpha;
+/** Sternenstaub löst sich vom Körper und bleibt hinter dem Flug zurück. */
+const carry = new Map<Dragon, number>();
+function dust(d: Dragon, rate: number, tone: Tone, size = 1) {
+  if (!alive || d.alpha < 0.2 || rate <= 0 || !d.placed) return;
+  let n = (carry.get(d) ?? 0) + rate * dt * d.alpha;
   for (; n >= 1; n--) {
-    const [px, py] = rig.stars[(Math.random() * rig.stars.length) | 0];
-    const [x, y] = toScreen(s, rig, px + rnd(14, -14), py + rnd(14, -14));
-    fx.emit(x, y, -vx * 0.15 + rnd(18, -18), -vy * 0.15 + rnd(18, -18) - 6, rnd(2.2, 0.9), rnd(5, 2) * size * clamp(s.w / 420, 0.6, 1.5), Math.random() < 0.25 ? 'white' : tone, 0.9);
+    const [x, y] = d.screen(2 + ((Math.random() * (NS - 3)) | 0));
+    fx.emit(x + rnd(8, -8), y + rnd(8, -8), rnd(20, -20), rnd(20, -20) - 6, rnd(2.2, 0.9), rnd(5, 2) * size * clamp(d.len / 520, 0.6, 1.5), Math.random() < 0.25 ? 'white' : tone, 0.9);
   }
-  carry.set(s, n);
+  carry.set(d, n);
 }
-/** Atem: Funken stieben aus dem Maul. */
-function breath(s: Sprite, rig: Rig, n: number, tone: Tone, spread = 1) {
-  if (!alive) return;
-  const [x, y] = toScreen(s, rig, rig.mouth[0], rig.mouth[1]), [hx, hy] = toScreen(s, rig, rig.head.at[0], rig.head.at[1]);
-  let dx = x - hx, dy = y - hy; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
+/** Atem: Funken stieben aus dem Maul, in Blickrichtung. */
+function breath(d: Dragon, n: number, tone: Tone, spread = 1) {
+  if (!alive || !d.placed) return;
+  const [x, y] = d.screen(0), [nx, ny] = d.screen(5);
+  let dx = x - nx, dy = y - ny; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
   for (let i = 0; i < n; i++) {
-    const a = rnd(0.7, -0.7) * spread, c = Math.cos(a), sn = Math.sin(a), sp = rnd(260, 70);
-    fx.emit(x + rnd(6, -6), y + rnd(6, -6), (dx * c - dy * sn) * sp, (dx * sn + dy * c) * sp, rnd(1.5, 0.6), rnd(7, 2.5) * clamp(s.w / 420, 0.6, 1.5), Math.random() < 0.35 ? 'white' : tone, 1.6, 30);
+    const a = rnd(0.7, -0.7) * spread, c = Math.cos(a), sn = Math.sin(a), sp = rnd(300, 80);
+    fx.emit(x + rnd(6, -6), y + rnd(6, -6), (dx * c - dy * sn) * sp, (dx * sn + dy * c) * sp, rnd(1.5, 0.6), rnd(7, 2.5) * clamp(d.len / 520, 0.6, 1.5), Math.random() < 0.35 ? 'white' : tone, 1.6, 30);
   }
 }
-/** Blickwinkel der Grafik: Sie zeigt von sich aus nach rechts oben. */
-const NOSE = 0.42, BODY = 800;
-type Flight = { h: number; om: number; roll: number; on: boolean };
-const flights = new Map<Sprite, Flight>();
-/**
- * Freier Flug: Die Figur steht an (x, y) und fliegt mit (vx, vy). Sie blickt in Flugrichtung, legt den Schweif
- * in die Kurve und dreht sich beim Richtungswechsel um die Längsachse, damit der Bauch unten bleibt.
- */
-function fly(s: Sprite, x: number, y: number, vx: number, vy: number) {
-  let f = flights.get(s); if (!f) { f = { h: 0, om: 0, roll: 1, on: false }; flights.set(s, f); }
-  const h = Math.atan2(vy, vx), c = Math.cos(h);
-  if (!f.on) { f.h = h; f.om = 0; f.roll = c >= 0 ? 1 : -1; f.on = true; }
-  let dh = h - f.h; dh = Math.atan2(Math.sin(dh), Math.cos(dh));
-  f.h = h; f.om += (dh / dt - f.om) * (1 - Math.exp(-dt * 6));
-  const target = c > 0.25 ? 1 : c < -0.25 ? -1 : Math.sign(f.roll) || 1;
-  f.roll += (target - f.roll) * (1 - Math.exp(-dt * 7));
-  s.x = x; s.y = y; s.rot = h; s.nose = NOSE; s.roll = Math.abs(f.roll) < 0.06 ? 0.06 * (target || 1) : f.roll;
-  const vImg = Math.max(70, Math.hypot(vx, vy) / (s.w / 852));
-  s.bend = clamp(((BODY * BODY * f.om) / (2 * vImg)) * Math.sign(s.roll), -85, 85);
-  s.turn = clamp(f.om * 0.1, -0.3, 0.3) * Math.sign(s.roll);
-}
-const grounded = (s: Sprite) => { const f = flights.get(s); if (f) f.on = false; };
-/** Wanderbahn aus überlagerten Schwingungen: Ort und Geschwindigkeit. */
+/** Wanderbahn aus überlagerten Schwingungen: Ort (die Geschwindigkeit ergibt sich aus der Bewegung). */
 function wander(t: number, cx: number, cy: number, ax: number, ay: number, f1: number, f2: number, ph: number) {
   const x = cx + ax * Math.sin(f1 * t + ph) + ax * 0.28 * Math.sin(f1 * 2.3 * t + ph * 2), y = cy + ay * Math.sin(f2 * t + ph * 1.7) + ay * 0.3 * Math.sin(f2 * 2.1 * t + 1);
   const vx = ax * f1 * Math.cos(f1 * t + ph) + ax * 0.28 * f1 * 2.3 * Math.cos(f1 * 2.3 * t + ph * 2), vy = ay * f2 * Math.cos(f2 * t + ph * 1.7) + ay * 0.3 * f2 * 2.1 * Math.cos(f2 * 2.1 * t + 1);
@@ -261,53 +226,48 @@ function updateRift(now: number, t: number) {
   Object.assign(S.storyHole, { alpha: A * 0.85 * ls, gain: 0.8, glow: 0.45 * ls, sat: 0.95 });
   Object.assign(S.qHole, { alpha: A * 0.9 * lq, gain: 0.95, glow: 0.6 * lq, sat: 1 });
 
-  const sd = S.storyDragon, q = S.qDragon, far = S.qFar;
   const roar = clamp(1 - (t - roarT) / 1.5);
-  if (alive) {
-    // Geschichte: der matte Drache zieht langsam seine Kreise.
-    sd.w = (portrait ? W * 0.5 : Math.min(W * 0.2, 340)) * depth;
-    const [x1, y1, vx1, vy1] = wander(t, S.storyHole.x, S.storyHole.y + sy, portrait ? W * 0.3 : W * 0.17, portrait ? RH * 0.06 : RH * 0.11, 0.34, 0.6, 1.3);
-    fly(sd, x1, y1 - sy, vx1, vy1);
-    Object.assign(sd, { alpha: A * ls, gain: 0.85 + (lean === 'story' ? 0.2 : 0), sat: 0.34, glow: 0.3 * ls, twinkle: 0.3, move: 1, wave: 10, speed: 2.4, eye: 0.5 * blink(t, 2.2), pulse: lean === 'story' ? 0.5 : 0.12 });
-    dust(sd, RIG_FLY, 14, 'lav', 0.8);
-    // Qwasar: der Drache der App umkreist sein schwarzes Loch, taucht dahinter ab und kommt nach vorn; am Desktop folgt er dem Mauszeiger.
-    const z = Math.sin(t * 0.31 + 0.6);
-    const inHalf = !portrait && mouseX > W * (0.5 + shift) && mouseY >= 0 && mouseY < RH - sy;
-    chase += ((inHalf ? 0.55 : 0) - chase) * (1 - Math.exp(-dt * 1.6));
-    const cx = lerp(S.qHole.x, mouseX, chase), cy = lerp(S.qHole.y, mouseY, chase) + sy;
-    q.w = (portrait ? W * 0.62 : Math.min(W * 0.27, 470)) * depth * (1 + 0.16 * z);
-    const [x2, y2, vx2, vy2] = wander(t, cx, cy, portrait ? W * 0.32 : W * 0.19, portrait ? RH * 0.07 : RH * 0.12, 0.6, 1.05, 4.1);
-    fly(q, x2, y2 - sy, vx2, vy2);
-    const afterBurst = flight.kind === 0 ? clamp((t - (flight.t0 + 2.0)) / 0.9) : 1;
-    Object.assign(q, { alpha: A * lq * afterBurst, gain: 1 + roar * 0.25 + z * 0.08, sat: 1, glow: 0.55 * lq + (lean === 'qwasar' ? 0.2 : 0) + roar * 0.5, twinkle: 0.8,
-      move: 1, wave: 15, speed: 5.5, eye: (1 + roar * 1.6) * blink(t, 0.7), pulse: 0.55 + roar * 0.45 + (lean === 'qwasar' ? 0.25 : 0) });
-    dust(q, RIG_FLY, 46 + roar * 60, 'mint');
-    if (vis > 0.4 && art >= 1 && afterBurst >= 1 && t > nextRoar) { roarT = t; nextRoar = t + rnd(12, 7); }
-    if (t - roarT > 0.1 && t - roarT < 0.8 && q.alpha > 0.3) breath(q, RIG_FLY, Math.round(80 * dt + Math.random()), 'mint', 0.7);
-    // Hinter dem schwarzen Loch zeichnet ihn die hintere Ebene; die schwarze Scheibe verdeckt ihn dann.
-    if (z < 0) { Object.assign(far, q); q.alpha = 0; } else far.alpha = 0;
-  } else {
-    // Ohne Bewegung: beide Drachen stehen ruhig neben ihrem schwarzen Loch.
-    if (!portrait) { put(sd, 0.3, 0.47, Math.min(W * 0.3, 520), 16); put(q, 0.72, 0.45, Math.min(W * 0.34, 600), 16); }
-    else { put(sd, 0.62, 0.25, W * 0.56, 9); put(q, 0.5, 0.63, W * 0.8, 9); }
-    Object.assign(sd, { alpha: A * ls, gain: 0.85, sat: 0.34, glow: 0.3 * ls, twinkle: 0.3, move: 0, eye: 0.4, pulse: 0 });
-    Object.assign(q, { alpha: A * lq, gain: 1, sat: 1, glow: 0.55 * lq, twinkle: 0.8, move: 0, eye: 1, pulse: 0 }); far.alpha = 0;
-  }
+  if (D) {
+    const sd = D.story, q = D.q, f = D.flyer;
+    sd.len = (portrait ? W * 0.8 : Math.min(W * 0.3, 520)) * depth; q.len = (portrait ? W * 0.95 : Math.min(W * 0.4, 700)) * depth;
+    Object.assign(sd, { alpha: A * ls, gain: 0.8 + (lean === 'story' ? 0.2 : 0), sat: 0.3, glow: 0.55 * ls, stars: 0.5, pulse: lean === 'story' ? 0.6 : 0.2, wave: 0.03, speed: 2.4, legs: 3.5 });
+    if (alive) {
+      // Geschichte: der matte Drache zieht langsam seine Kreise um das violette Loch.
+      const [x1, y1] = wander(t, S.storyHole.x, S.storyHole.y + sy, portrait ? W * 0.3 : W * 0.15, portrait ? RH * 0.06 : RH * 0.14, 0.34, 0.6, 1.3);
+      sd.lead(x1, y1 - sy, Math.sin(t * 0.27) * 160, dt);
+      dust(sd, 14, 'lav', 0.8);
+      // Qwasar: der Drache der App umkreist sein schwarzes Loch in der Tiefe; am Desktop folgt er dem Mauszeiger.
+      const inHalf = !portrait && mouseX > W * (0.5 + shift) && mouseY >= 0 && mouseY < RH - sy;
+      chase += ((inHalf ? 0.55 : 0) - chase) * (1 - Math.exp(-dt * 1.6));
+      const cx = lerp(S.qHole.x, mouseX, chase), cy = lerp(S.qHole.y, mouseY, chase) + sy;
+      const [x2, y2] = wander(t, cx, cy, portrait ? W * 0.3 : W * 0.15, portrait ? RH * 0.07 : RH * 0.15, 0.6, 1.05, 4.1);
+      q.lead(x2, y2 - sy, Math.sin(t * 0.41 + 0.6) * (portrait ? 220 : 360), dt);
+      const afterBurst = flight.kind === 0 ? clamp((t - (flight.t0 + 2.0)) / 0.9) : 1;
+      Object.assign(q, { alpha: A * lq * afterBurst, gain: 1 + roar * 0.3, sat: 1, glow: 0.9 * lq + (lean === 'qwasar' ? 0.25 : 0) + roar * 0.7, stars: 1, pulse: 0.6 + roar * 0.4 + (lean === 'qwasar' ? 0.25 : 0), wave: 0.034, speed: 4.2, legs: 6 });
+      dust(q, 46 + roar * 60, 'mint');
+      if (vis > 0.4 && art >= 1 && afterBurst >= 1 && t > nextRoar) { roarT = t; nextRoar = t + rnd(12, 7); }
+      if (t - roarT > 0.1 && t - roarT < 0.8 && q.alpha > 0.3) breath(q, Math.round(80 * dt + Math.random()), 'mint', 0.7);
 
-  // Durchflug: beim Aufreißen schießt der Drache aus dem Riss; später zieht ein zweiter gelegentlich in der Ferne vorbei.
-  const f = S.flyer, dur = flight.kind === 0 ? 2.5 : 4.2, k = (t - flight.t0) / dur;
-  if (alive && k >= 0 && k <= 1 && vis > 0) {
-    const [p0, p1, p2] = flightPath(flight.kind), e = flight.kind === 0 ? 1 - Math.pow(1 - k, 2.2) * (1 - k * 0.2) : k, u = 1 - e;
-    const bx = (u * u * p0[0] + 2 * u * e * p1[0] + e * e * p2[0]) * W, by = (u * u * p0[1] + 2 * u * e * p1[1] + e * e * p2[1]) * RH;
-    const vx = (2 * u * (p1[0] - p0[0]) + 2 * e * (p2[0] - p1[0])) * W, vy = (2 * u * (p1[1] - p0[1]) + 2 * e * (p2[1] - p1[1])) * RH;
-    const dist = flight.kind === 0 ? 1 : 0.45;
-    f.w = (portrait ? W * 0.95 : Math.min(W * 0.44, 720)) * dist * lerp(0.7, 1.1, Math.sin(Math.PI * k));
-    fly(f, bx, by - sy, vx, vy);
-    Object.assign(f, { alpha: Math.min(1, Math.sin(Math.PI * k) * 3) * vis * (dist < 1 ? 0.7 : 1), gain: 1.1, sat: dist < 1 ? 0.6 : 1, glow: 0.8, twinkle: 0.9, move: 1, wave: 20, speed: 9, eye: 1.6, pulse: 1 });
-    dust(f, RIG_FLY, 150 * dist, 'mint', 1.2);
-    if (flight.kind === 0 && k > 0.3 && k < 0.5) breath(f, RIG_FLY, 2, 'mint', 0.6);
-  } else { f.alpha = 0; lastPos.delete(f); grounded(f); }
-  if (alive && vis > 0.6 && introT0 < 0 && t > nextFlight) { flight = { t0: t, kind: 1 + ((Math.random() * 2) | 0) }; nextFlight = t + rnd(26, 16); }
+      // Durchflug: beim Aufreißen schießt der Drache aus der Tiefe des Risses auf den Betrachter zu.
+      const dur = flight.kind === 0 ? 2.6 : 4.4, k = (t - flight.t0) / dur;
+      if (k >= 0 && k <= 1 && vis > 0) {
+        const [p0, p1, p2] = flightPath(flight.kind), e = flight.kind === 0 ? 1 - Math.pow(1 - k, 2.2) * (1 - k * 0.2) : k, u = 1 - e;
+        const bx = (u * u * p0[0] + 2 * u * e * p1[0] + e * e * p2[0]) * W, by = (u * u * p0[1] + 2 * u * e * p1[1] + e * e * p2[1]) * RH;
+        const bz = flight.kind === 0 ? lerp(-1500, 420, e) : -900;
+        f.len = portrait ? W * 1.25 : Math.min(W * 0.55, 900);
+        if (k < 0.02 || !f.placed) { const vx = (p1[0] - p0[0]) * W, vy = (p1[1] - p0[1]) * RH; f.place(bx, by - sy, bz, vx, vy); } else f.lead(bx, by - sy, bz, dt);
+        Object.assign(f, { alpha: Math.min(1, Math.sin(Math.PI * k) * 3) * vis, gain: 1.15, sat: flight.kind === 0 ? 1 : 0.5, glow: 1.3, stars: 1, pulse: 1, wave: 0.03, speed: 8, legs: 11 });
+        dust(f, flight.kind === 0 ? 150 : 60, 'mint', 1.2);
+        if (flight.kind === 0 && k > 0.3 && k < 0.5) breath(f, 2, 'mint', 0.6);
+      } else f.alpha = 0;
+      if (vis > 0.6 && introT0 < 0 && t > nextFlight) { flight = { t0: t, kind: 1 + ((Math.random() * 2) | 0) }; nextFlight = t + rnd(26, 16); }
+    } else {
+      // Ohne Bewegung: beide Drachen liegen ruhig vor ihrem schwarzen Loch.
+      const lay = (d: Dragon, hole: Sprite) => d.place(hole.x + d.len * 0.5, hole.y + (portrait ? RH * 0.07 : RH * 0.16), 60, 1, -0.12);
+      lay(sd, S.storyHole); lay(q, S.qHole);
+      Object.assign(q, { alpha: A * lq, gain: 1, sat: 1, glow: 0.9 * lq, stars: 1, pulse: 0 }); f.alpha = 0;
+    }
+  }
 }
 for (const h of document.querySelectorAll<HTMLElement>('.half')) {
   const which = h.dataset.lean as 'story' | 'qwasar';
@@ -384,39 +344,37 @@ const K = {
   // Leben: Schwimmen wird beim Versuch kräftig, erlahmt im Sturz, am Boden bleibt nur der Atem.
   wave: keys(KP, [11, 11, 19, 12, 6, 1.2, 3]), speed: keys(KP, [2, 2, 5, 3, 1.5, 0.8, 1.2]), move: keys(KP, [1, 1, 1.2, 1, 0.7, 0.45, 0.8]),
   eye: keys(KP, [0.4, 0.4, 0.9, 0.4, 0.15, 0.08, 1.5]), pulse: keys(KP, [0.1, 0.1, 0.4, 0.05, 0, 0, 0.9]), dust: keys(KP, [5, 5, 26, 8, 1.5, 0, 14]),
+  sag: keys([0.6, 0.72, 1], [0, 120, 120]),
   hover: keys(KP, [70, 70, 46, 38, 8, 0, 0]), pace: keys(KP, [0.9, 0.9, 1.5, 1.0, 0.6, 0.5, 0.5]), turn: keys(KP, [0, 0, -0.12, 0.06, 0.24, 0.3, -0.32]),
 };
 function updateK1(t: number) {
   const { p, yoff, vis } = progress(k1);
-  if (vis <= 0 && S.k1Dragon.alpha === 0) return;
+  if (vis <= 0) { if (D) D.k1.alpha = 0; return; }
   beats(k1, p);
   const fy = (v: number) => (portrait ? 0.03 + v * 0.58 : v), fx_ = (v: number) => (portrait ? 0.5 + (v - 0.66) * 1.6 : v);
   const base = portrait ? Math.min(W * 0.8, H * 0.38) : Math.min(W * 0.38, 680);
   const w = base * key(p, K.size);
-  const d = S.k1Dragon;
-  d.w = w;
   const bx = fx_(key(p, K.x)) * W + pmx * 10, by = fy(key(p, K.y)) * H + yoff + pmy * 10, lift = (key(p, K.rot) * Math.PI) / 180;
-  d.alpha = smooth(vis); d.gain = key(p, K.gain); d.sat = key(p, K.sat); d.glow = key(p, K.glow); d.twinkle = key(p, K.tw);
-  d.move = alive ? key(p, K.move) : 0; d.wave = key(p, K.wave); d.speed = key(p, K.speed);
-  d.eye = key(p, K.eye) * blink(t, 5.3); d.pulse = key(p, K.pulse);
-  const R = alive ? key(p, K.hover) * (portrait ? 0.55 : 1) : 0;
-  if (R > 0.5) {
-    // Er fliegt Schleifen um die Stelle, an der ihn die Erzählung gerade hält; je erschöpfter, desto enger und langsamer.
-    const a = t * key(p, K.pace), cruise = R * key(p, K.pace) * 1.9;
-    const vx = R * 1.5 * key(p, K.pace) * Math.cos(a) + cruise * Math.cos(lift - NOSE), vy = R * 0.75 * 2 * key(p, K.pace) * Math.cos(2 * a) + cruise * Math.sin(lift - NOSE);
-    fly(d, bx + R * 1.5 * Math.sin(a), by + R * 0.75 * Math.sin(2 * a), vx, vy);
-    d.turn += key(p, K.turn);
-  } else {
-    // Am Boden: keine Flugbahn mehr, nur Haltung und Atem.
-    grounded(d); d.x = bx; d.y = by; d.nose = 0; d.roll = 1; d.bend = 0; d.rot = lift; d.turn = key(p, K.turn) + (alive ? Math.sin(t * 0.7) * 0.025 : 0);
+  // Schnauze: vorn oben am Körper, je nach Haltung angehoben oder gesenkt.
+  const R = alive ? key(p, K.hover) * (portrait ? 0.55 : 1) : 0, a = t * key(p, K.pace);
+  const hx = bx + w * 0.16 * Math.cos(lift - 0.42) + R * 1.5 * Math.sin(a), hy = by + w * 0.16 * Math.sin(lift - 0.42) + R * 0.75 * Math.sin(2 * a);
+  const landY = fy(0.655) * H + base * 1.12 * 0.623 * 0.5;
+  const d = D?.k1;
+  if (d) {
+    d.len = w * 1.15;
+    Object.assign(d, { alpha: smooth(vis), gain: key(p, K.gain), sat: key(p, K.sat), glow: 0.35 + key(p, K.glow) * 1.6, stars: key(p, K.tw), pulse: key(p, K.pulse),
+      wave: key(p, K.wave) / 420, speed: key(p, K.speed), legs: 1 + key(p, K.speed) * 1.6 });
+    // Erschöpft sinkt der Körper auf den Asteroiden und bleibt dort liegen; nur der Kopf hebt sich am Ende wieder.
+    d.sag = key(p, K.sag); d.floor = d.sag > 0 ? landY + yoff - w * 0.035 : null;
+    if (!d.placed || (!alive && d.alpha > 0)) d.place(hx, hy, 0, Math.cos(lift - 0.42), Math.sin(lift - 0.42)); else d.lead(hx, hy, R * 1.2 * Math.cos(a), dt);
+    dust(d, key(p, K.dust), 'lav', 0.9);
   }
-  dust(d, RIG_FLY, key(p, K.dust), 'lav', 0.9);
   k1Stage.style.setProperty('--dark', key(p, K.dark).toFixed(3));
   k1Stage.style.setProperty('--p', p.toFixed(4));
   const sx = (portrait ? 0.8 : 0.87) * W + pmx * 4, sY = (portrait ? 0.12 : 0.17) * H + pmy * 4;
   star.style.setProperty('--sx', `${sx}px`); star.style.setProperty('--sy', `${sY}px`);
   const reach = key(p, K.reach), gaze = key(p, K.gaze);
-  const [headX, headYs] = toScreen(d, RIG_FLY, 742, 172), headY = headYs - yoff;
+  const [headX, headYs] = d?.placed ? d.screen(0) : [hx, hy], headY = headYs - yoff;
   for (const l of threadLines) { l.setAttribute('x1', headX.toFixed(1)); l.setAttribute('y1', headY.toFixed(1)); l.setAttribute('x2', sx.toFixed(1)); l.setAttribute('y2', sY.toFixed(1)); }
   thread.style.setProperty('--to', Math.max(reach, gaze * 0.55).toFixed(3)); thread.style.setProperty('--tg', gaze.toFixed(3));
   thread.style.setProperty('--td', gaze > 0 ? 'none' : '2 9');
@@ -427,7 +385,7 @@ function updateK1(t: number) {
   }
   star.style.setProperty('--so', key(p, K.so).toFixed(3)); star.style.setProperty('--ss', key(p, K.ss).toFixed(3));
   // Asteroid steigt von unten herauf und trägt den Drachen.
-  const wEnd = base * 1.12, aw = wEnd * 1.2, landX = fx_(0.64) * W, landY = fy(0.655) * H + wEnd * 0.623 * 0.5;
+  const wEnd = base * 1.12, aw = wEnd * 1.2, landX = fx_(0.64) * W;
   const rise = key(p, K.rock), bob = alive ? Math.sin(t * 0.5) * 3 : 0;
   rock.style.setProperty('--aw', `${aw.toFixed(0)}px`);
   rock.style.setProperty('--ax', `${(landX - aw * 0.5).toFixed(1)}px`); rock.style.setProperty('--ay', `${(landY - aw * 0.11 + rise * H * 0.6 + bob).toFixed(1)}px`);
@@ -488,15 +446,16 @@ function updateApp(t: number) {
   hole.x = cx + pmx * 6; hole.y = cy + pmy * 6; hole.w = pw * (portrait ? 2.1 : 2.5);
   hole.alpha = smooth(vis) * 0.55; hole.gain = 0.8; hole.glow = 0.7; hole.sat = 1;
   // Der Drache umkreist das Smartphone: vorn groß und hell, hinten kleiner, vom Gerät verdeckt.
-  const f = S.appFlyer;
-  if (alive) {
-    const a = t * 0.5, rx = portrait ? Math.min(W * 0.46, pw * 1.25) : pw * 1.25, ry = pw * (portrait ? 0.5 : 0.42), front = Math.sin(a);
-    f.w = pw * (portrait ? 1.15 : 1.35) * (0.82 + 0.2 * front);
-    fly(f, cx + Math.cos(a) * rx, cy + pw * 0.25 + front * ry + Math.sin(t * 1.3) * 6, -Math.sin(a) * rx * 0.5, Math.cos(a) * ry * 0.5 + Math.cos(t * 1.3) * 8);
-    Object.assign(f, { alpha: smooth(vis) * (0.55 + 0.4 * (front * 0.5 + 0.5)) * (1 - clamp((z - 1) * 3)), gain: 0.85 + 0.2 * front, sat: 1, glow: 0.5, twinkle: 0.8,
-      move: 1, wave: 16, speed: 5, eye: 1.2 * blink(t, 3.3), pulse: 0.7 });
-    dust(f, RIG_FLY, 34, 'mint', 0.9);
-  } else f.alpha = 0;
+  const f = D?.app;
+  if (f) {
+    f.len = pw * (portrait ? 1.9 : 2.2);
+    if (alive) {
+      const a = t * 0.5, rx = portrait ? Math.min(W * 0.5, pw * 1.3) : pw * 1.35, ry = pw * (portrait ? 0.5 : 0.42), front = Math.sin(a);
+      f.lead(cx + Math.cos(a) * rx, cy + pw * 0.25 + front * ry + Math.sin(t * 1.3) * 10, front * pw * 1.1, dt);
+      Object.assign(f, { alpha: smooth(vis) * (1 - clamp((z - 1) * 3)), gain: 1, sat: 1, glow: 0.9, stars: 1, pulse: 0.7, wave: 0.03, speed: 4.5, legs: 6 });
+      dust(f, 34, 'mint', 0.9);
+    } else f.alpha = 0;
+  }
 }
 
 /** Schwebender Staub über der ganzen Seite. */
@@ -514,7 +473,7 @@ function measure() {
   for (const tr of [k1, app]) { tr.top = tr.el.offsetTop; tr.len = Math.max(1, tr.el.offsetHeight - H); }
   const dpr = Math.min(devicePixelRatio || 1, W < 800 ? 2 : 1.75);
   skyDpr = Math.min(dpr, 1.5); sky.width = Math.round(W * skyDpr); sky.height = Math.round(H * skyDpr);
-  sprites?.resize(W, H, dpr); fx.resize(W, H, Math.min(dpr, 1.5));
+  sprites?.resize(W, H, dpr); stage?.resize(W, H, Math.min(dpr, W < 800 ? 1.75 : 1.5)); fx.resize(W, H, Math.min(dpr, 1.5));
   seedStars(); lastGeo = '';
 }
 let rw = 0, rh = 0;
@@ -544,7 +503,7 @@ function frame(now: number) {
   pmx += (mx - pmx) * 0.06; pmy += (my - pmy) * 0.06;
   nebula.style.setProperty('--neb-y', `${(-sy * 0.02).toFixed(1)}px`);
   drawSky(t); updateRift(now, t); updateK1(t); updateApp(t); motes();
-  sprites?.draw(reduced ? 0 : t);
+  sprites?.draw(reduced ? 0 : t); stage?.render(t, reduced);
   fx.step(dt, sy - lastSy); lastSy = sy;
   if (!manual) requestAnimationFrame(frame);
 }
