@@ -3,7 +3,8 @@
  * Eine Bildschleife berechnet aus Scrollposition und Zeit den Zustand aller Ebenen.
  * Die Scrollposition wird nie verändert; nichts hält das Scrollen fest.
  */
-import { createSprites, sprite, type Sprite } from './sprites';
+import { createSprites, sprite, toScreen, RIG_FLY, RIG_COIL, type Sprite, type Rig } from './sprites';
+import { createFx, type Tone } from './fx';
 import dragonFullUrl from './assets/q-dragon-ernaehrung.webp';
 import dragonFlyUrl from './assets/q-dragon-fortschritt.webp';
 import holeEmeraldUrl from './assets/q-blackhole.webp';
@@ -19,6 +20,7 @@ const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const smooth = (t: number) => t * t * (3 - 2 * t);
 const easeIO = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const rnd = (a = 1, b = 0) => b + Math.random() * (a - b);
 /** Stückweise weiche Kurve durch Stützpunkte [p, Wert]. */
 function key(p: number, pts: readonly (readonly [number, number])[]) {
   if (p <= pts[0][0]) return pts[0][1];
@@ -33,19 +35,21 @@ const manual = new URLSearchParams(location.search).get('uhr') === 'manuell';
 let clock = 0;
 const nowMs = () => (manual ? clock : performance.now());
 const body = document.body, root = document.documentElement;
-let W = 1, H = 1, portrait = false, sy = 0;
-let mx = 0, my = 0, pmx = 0, pmy = 0;
+let W = 1, H = 1, portrait = false, sy = 0, dt = 0.016;
+let mx = 0, my = 0, pmx = 0, pmy = 0, mouseX = -1;
 
-/* ───────── Himmel: drei Sternebenen mit Tiefe ───────── */
+/* ───────── Himmel: drei Sternebenen mit Tiefe, dazu Sternschnuppen ───────── */
 const sky = $<HTMLCanvasElement>('#sky'), sctx = sky.getContext('2d')!;
 type Star = { x: number; y: number; z: number; r: number; ph: number; hue: number };
 let stars: Star[] = [], skyDpr = 1;
 function seedStars() {
-  let s = 20260930; const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+  let s = 20260930; const r = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
   const n = Math.round(clamp((W * H) / 5200, 110, 300));
-  stars = Array.from({ length: n }, () => { const z = rnd() < 0.55 ? 0 : rnd() < 0.7 ? 1 : 2; return { x: rnd(), y: rnd(), z, r: 0.5 + rnd() * (0.5 + z * 0.55), ph: rnd() * 6.28, hue: rnd() }; });
+  stars = Array.from({ length: n }, () => { const z = r() < 0.55 ? 0 : r() < 0.7 ? 1 : 2; return { x: r(), y: r(), z, r: 0.5 + r() * (0.5 + z * 0.55), ph: r() * 6.28, hue: r() }; });
 }
 const PAR = [0.03, 0.07, 0.14];
+type Shoot = { x: number; y: number; vx: number; vy: number; age: number; life: number };
+const shoots: Shoot[] = []; let nextShoot = 3.5;
 function drawSky(t: number) {
   sctx.setTransform(skyDpr, 0, 0, skyDpr, 0, 0); sctx.clearRect(0, 0, W, H);
   const span = H * 1.25;
@@ -57,22 +61,43 @@ function drawSky(t: number) {
     sctx.fillStyle = st.hue < 0.16 ? '#c6b3ff' : st.hue < 0.3 ? '#9fffe0' : '#f2f5ff';
     sctx.beginPath(); sctx.arc(x, y, st.r, 0, 6.2832); sctx.fill();
   }
+  if (!reduced) {
+    nextShoot -= dt;
+    if (nextShoot <= 0) {
+      nextShoot = rnd(9, 4); const dir = Math.random() < 0.5 ? 1 : -1, sp = rnd(1100, 700);
+      shoots.push({ x: dir > 0 ? rnd(W * 0.5) : rnd(W, W * 0.5), y: rnd(H * 0.45), vx: dir * sp, vy: sp * rnd(0.5, 0.25), age: 0, life: rnd(0.9, 0.55) });
+    }
+    for (let i = shoots.length - 1; i >= 0; i--) {
+      const s = shoots[i]; s.age += dt; if (s.age > s.life) { shoots.splice(i, 1); continue; }
+      s.x += s.vx * dt; s.y += s.vy * dt;
+      const f = s.age / s.life, a = Math.sin(Math.PI * f), len = 0.11;
+      const g = sctx.createLinearGradient(s.x, s.y, s.x - s.vx * len, s.y - s.vy * len);
+      g.addColorStop(0, `rgba(255,255,255,${0.9 * a})`); g.addColorStop(1, 'rgba(160,255,225,0)');
+      sctx.globalAlpha = 1; sctx.strokeStyle = g; sctx.lineWidth = 1.6; sctx.lineCap = 'round';
+      sctx.beginPath(); sctx.moveTo(s.x, s.y); sctx.lineTo(s.x - s.vx * len, s.y - s.vy * len); sctx.stroke();
+    }
+  }
   sctx.globalAlpha = 1;
 }
 
-/* ───────── gemalte Ebenen ───────── */
+/* ───────── Figuren und Partikel ───────── */
 const glCanvas = $<HTMLCanvasElement>('#gl');
 const sprites = createSprites(glCanvas);
+const fx = createFx($<HTMLCanvasElement>('#fx'), innerWidth < 800 ? 260 : 520);
+const VIOLETISH: [number, number, number] = [0.86, 0.83, 1.12];
 const S = {
-  storyHole: sprite({ wave: 0, twinkle: 0 }), storyDragon: sprite({ tint: [0.86, 0.82, 1.12] }),
-  qHole: sprite({ wave: 0, twinkle: 0 }), qDragon: sprite(),
-  k1Dragon: sprite({ tint: [0.86, 0.84, 1.1] }),
-  appHole: sprite({ wave: 0, twinkle: 0 }),
+  storyHole: sprite({ twinkle: 0, swirl: 0.05 }), storyDragon: sprite({ tint: VIOLETISH }),
+  qHole: sprite({ twinkle: 0, swirl: 0.05 }), qDragon: sprite(),
+  flyer: sprite(),
+  k1Dragon: sprite({ tint: VIOLETISH }),
+  appHole: sprite({ twinkle: 0, swirl: 0.06 }), appFlyer: sprite(),
 };
 if (sprites) {
-  sprites.add(holeVioletUrl, S.storyHole); sprites.add(dragonFlyUrl, S.storyDragon);
-  sprites.add(holeEmeraldUrl, S.qHole); sprites.add(dragonFullUrl, S.qDragon);
-  sprites.add(dragonFlyUrl, S.k1Dragon); sprites.add(holeEmeraldUrl, S.appHole);
+  sprites.add(holeVioletUrl, S.storyHole); sprites.add(dragonFlyUrl, S.storyDragon, RIG_FLY);
+  sprites.add(holeEmeraldUrl, S.qHole); sprites.add(dragonFullUrl, S.qDragon, RIG_COIL);
+  sprites.add(dragonFlyUrl, S.flyer, RIG_FLY);
+  sprites.add(dragonFlyUrl, S.k1Dragon, RIG_FLY);
+  sprites.add(holeEmeraldUrl, S.appHole); sprites.add(dragonFlyUrl, S.appFlyer, RIG_FLY);
 } else {
   // Ohne WebGL2: dieselben Originalgrafiken als ruhige Bilder, damit keine Fläche leer bleibt.
   body.classList.add('no-gl');
@@ -81,6 +106,51 @@ if (sprites) {
 }
 const nebula = $<HTMLElement>('#nebula');
 nebula.style.setProperty('--nebula', `url("${spaceUrl}")`);
+const alive = !!sprites && !reduced;
+
+/** Schweben: jede Figur treibt leicht um ihren Platz, nie im Gleichschritt mit den anderen. */
+function hover(s: Sprite, t: number, seed: number, amp: number) {
+  if (!alive) return;
+  s.x += Math.sin(t * 0.47 + seed) * amp + Math.sin(t * 0.21 + seed * 2.3) * amp * 0.6;
+  s.y += Math.sin(t * 0.61 + seed * 1.7) * amp * 0.8;
+  s.rot += Math.sin(t * 0.43 + seed) * 0.028;
+}
+/** Lidschlag: die Augen glühen und schließen sich alle paar Sekunden kurz. */
+function blink(t: number, seed: number) {
+  const ph = (t + seed) % (4.6 + (seed % 3)), shimmer = 0.9 + 0.1 * Math.sin(t * 3.1 + seed);
+  return (ph < 0.16 ? Math.abs(ph - 0.08) / 0.08 : 1) * shimmer;
+}
+/** Sternenstaub löst sich von den hellen Punkten des Körpers und bleibt hinter der Bewegung zurück. */
+const lastPos = new Map<Sprite, [number, number]>(), carry = new Map<Sprite, number>();
+function dust(s: Sprite, rig: Rig, rate: number, tone: Tone, size = 1) {
+  const prev = lastPos.get(s) ?? [s.x, s.y]; lastPos.set(s, [s.x, s.y]);
+  if (!alive || s.alpha < 0.2 || rate <= 0) return;
+  const vx = (s.x - prev[0]) / dt, vy = (s.y - prev[1]) / dt;
+  let n = (carry.get(s) ?? 0) + rate * dt * s.alpha;
+  for (; n >= 1; n--) {
+    const [px, py] = rig.stars[(Math.random() * rig.stars.length) | 0];
+    const [x, y] = toScreen(s, rig, px + rnd(14, -14), py + rnd(14, -14));
+    fx.emit(x, y, -vx * 0.15 + rnd(18, -18), -vy * 0.15 + rnd(18, -18) - 6, rnd(2.2, 0.9), rnd(5, 2) * size * clamp(s.w / 420, 0.6, 1.5), Math.random() < 0.25 ? 'white' : tone, 0.9);
+  }
+  carry.set(s, n);
+}
+/** Atem: Funken stieben aus dem Maul. */
+function breath(s: Sprite, rig: Rig, n: number, tone: Tone, spread = 1) {
+  if (!alive) return;
+  const [x, y] = toScreen(s, rig, rig.mouth[0], rig.mouth[1]), [hx, hy] = toScreen(s, rig, rig.head.at[0], rig.head.at[1]);
+  let dx = x - hx, dy = y - hy; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
+  for (let i = 0; i < n; i++) {
+    const a = rnd(0.7, -0.7) * spread, c = Math.cos(a), sn = Math.sin(a), sp = rnd(260, 70);
+    fx.emit(x + rnd(6, -6), y + rnd(6, -6), (dx * c - dy * sn) * sp, (dx * sn + dy * c) * sp, rnd(1.5, 0.6), rnd(7, 2.5) * clamp(s.w / 420, 0.6, 1.5), Math.random() < 0.35 ? 'white' : tone, 1.6, 30);
+  }
+}
+/** Flugrichtung → Drehung der Figur. Die Grafik blickt von sich aus nach rechts oben. */
+const NOSE = 0.42;
+function aim(s: Sprite, vx: number, vy: number) {
+  s.flip = vx < 0;
+  const h = Math.atan2(vy, vx);
+  s.rot = s.flip ? h - (Math.PI + NOSE) : h + NOSE;
+}
 
 /* ───────── Dimensionsriss ───────── */
 const rift = $<HTMLElement>('#riss'), worlds = $<HTMLElement>('#worlds');
@@ -90,10 +160,13 @@ const N = 14;
 const JIT = [0, 0.7, -0.5, 0.9, -0.2, -1, 0.35, 1, -0.75, 0.15, -0.9, 0.6, -0.4, 0];
 let RH = 1, shift = 0, lean: 'story' | 'qwasar' | '' = '';
 let introT0 = -1, open = 0, seamDraw = 0, art = 0;
+let seamPts: [number, number][] = [];
 const INTRO = { seamAt: 0.45, seamLen: 0.8, openAt: 1.15, openLen: 1.9, artAt: 1.5, artLen: 1.8, textAt: 2.7 };
+/** Durchflug des Drachen: Zeitpunkt des Starts (s) und Bahn. */
+let flight = { t0: -99, kind: 0 }, nextFlight = 1e9, roarT = -99, nextRoar = 1e9;
 
-function startIntro(now: number) { introT0 = now; body.classList.add('intro'); }
-function endIntro() { introT0 = -1; open = 1; seamDraw = 1; art = 1; body.classList.remove('intro'); }
+function startIntro(now: number) { introT0 = now; body.classList.add('intro'); flight = { t0: now / 1000 + INTRO.openAt - 0.15, kind: 0 }; nextFlight = now / 1000 + 15; nextRoar = now / 1000 + 5.2; }
+function endIntro() { introT0 = -1; open = 1; seamDraw = 1; art = 1; body.classList.remove('intro'); nextFlight = nowMs() / 1000 + 6; nextRoar = nowMs() / 1000 + 3; }
 
 function riftGeometry() {
   // Naht: von oben nach unten (Querformat) bzw. von links nach rechts (Hochformat), leicht geneigt und gezackt.
@@ -103,6 +176,7 @@ function riftGeometry() {
     if (!portrait) pts.push([W * (0.5 + shift) + JIT[i] * W * 0.02 + (t - 0.5) * W * -0.05, t * RH]);
     else pts.push([t * W, RH * (0.5 + shift) + JIT[i] * RH * 0.012 + (t - 0.5) * RH * 0.03]);
   }
+  seamPts = pts;
   const E = easeIO(open), M = (portrait ? RH : W) * 0.62;
   const a: string[] = [], b: string[] = [], line: string[] = [];
   for (let i = 0; i < N; i++) {
@@ -117,6 +191,11 @@ function riftGeometry() {
   wQwasar.style.clipPath = `polygon(${mid.join(',')},${b.reverse().join(',')})`;
   const p = line.join(' ');
   for (const l of seamLines) l.setAttribute('points', p);
+}
+/** Bahnen des Durchflugs als quadratische Kurven in Anteilen von Breite und Höhe des Risses. */
+function flightPath(kind: number): [number, number][] {
+  if (!portrait) return kind === 0 ? [[0.46, 1.25], [0.5, 0.25], [1.25, -0.05]] : kind === 1 ? [[1.25, 0.16], [0.6, 0.02], [-0.25, 0.3]] : [[-0.25, 0.75], [0.45, 0.35], [1.25, 0.6]];
+  return kind === 0 ? [[-0.5, 0.56], [0.5, 0.47], [1.5, 0.36]] : kind === 1 ? [[1.5, 0.1], [0.5, 0.02], [-0.5, 0.16]] : [[-0.5, 0.95], [0.5, 0.86], [1.5, 0.7]];
 }
 let lastGeo = '';
 function updateRift(now: number, t: number) {
@@ -142,14 +221,26 @@ function updateRift(now: number, t: number) {
   seam.style.setProperty('--seam', String(seamDraw > 0 ? flick : 0));
   const dash = `${(seamDraw * 1.02).toFixed(3)} 2`;
   for (const l of seamLines) { l.setAttribute('pathLength', '1'); l.setAttribute('stroke-dasharray', dash); }
-  seamLines[2].style.strokeWidth = String(2.2 + Math.sin(Math.PI * clamp(open * 1.6)) * 7);
+  const tearing = Math.sin(Math.PI * clamp(open * 1.6));
+  seamLines[2].style.strokeWidth = String(2.2 + tearing * 7);
+  // Funken sprühen aus der Naht in beide Welten.
+  if (alive && vis > 0.05 && seamDraw > 0 && seamPts.length) {
+    let n = (30 + tearing * 260) * dt * vis * seamDraw * (W < 800 ? 0.6 : 1) + Math.random();
+    for (; n >= 1; n--) {
+      const k = Math.random() * seamDraw * (N - 1), i = Math.min(N - 2, Math.floor(k)), f = k - i;
+      const x = lerp(seamPts[i][0], seamPts[i + 1][0], f), y = lerp(seamPts[i][1], seamPts[i + 1][1], f) - sy;
+      const side = Math.random() < 0.5 ? -1 : 1, sp = rnd(120, 25) * (1 + tearing * 2.2);
+      if (!portrait) fx.emit(x, y, side * sp, rnd(40, -40), rnd(1.6, 0.6), rnd(5, 1.8), side < 0 ? 'violet' : 'mint', 1.4);
+      else fx.emit(x, y, rnd(40, -40), side * sp, rnd(1.6, 0.6), rnd(5, 1.8), side < 0 ? 'violet' : 'mint', 1.4);
+    }
+  }
 
-  // Ebenen: fliegen aus der Tiefe heran, reagieren auf die gewählte Seite.
+  // Figuren: fliegen aus der Tiefe heran, reagieren auf die gewählte Seite.
   const A = smooth(art) * vis, depth = lerp(1.16, 1, easeIO(art));
   const ls = lean === 'story' ? 1 : lean === 'qwasar' ? 0.5 : 0.82, lq = lean === 'qwasar' ? 1 : lean === 'story' ? 0.5 : 0.86;
-  const put = (s: Sprite, fx: number, fy: number, w: number, par: number) => {
+  const put = (s: Sprite, fx_: number, fy: number, w: number, par: number) => {
     const cx = portrait ? W * 0.5 : W * (0.5 + shift), cy = portrait ? RH * (0.5 + shift) : RH * 0.5;
-    s.x = cx + (fx * W - cx) * depth + pmx * par; s.y = cy + (fy * RH - cy) * depth - sy * (1 + par * 0.004) + pmy * par; s.w = w * depth;
+    s.x = cx + (fx_ * W - cx) * depth + pmx * par; s.y = cy + (fy * RH - cy) * depth - sy * (1 + par * 0.004) + pmy * par; s.w = w * depth; s.rot = 0;
   };
   if (!portrait) {
     put(S.storyHole, 0.215, 0.3, Math.min(W * 0.3, 560), 7); put(S.storyDragon, 0.3, 0.47, Math.min(W * 0.3, 520), 16);
@@ -158,14 +249,41 @@ function updateRift(now: number, t: number) {
     put(S.storyHole, 0.34, 0.165, W * 0.74, 4); put(S.storyDragon, 0.62, 0.25, W * 0.56, 9);
     put(S.qHole, 0.5, 0.63, W * 0.84, 4); put(S.qDragon, 0.5, 0.618, Math.min(W * 0.86, RH * 0.42), 9);
   }
+  hover(S.storyDragon, t, 1.3, portrait ? 6 : 12); hover(S.qDragon, t, 4.1, portrait ? 4 : 7);
+  S.storyDragon.rot -= 0.06;
   Object.assign(S.storyHole, { alpha: A * 0.8 * ls, gain: 0.75, glow: 0.45 * ls, sat: 0.95 });
-  Object.assign(S.storyDragon, { alpha: A * ls, gain: 0.85 + (lean === 'story' ? 0.2 : 0), sat: 0.34, glow: 0.3 * ls, wave: reduced ? 0 : 0.6, twinkle: 0.25, rot: -0.06 });
+  Object.assign(S.storyDragon, { alpha: A * ls, gain: 0.85 + (lean === 'story' ? 0.2 : 0), sat: 0.34, glow: 0.3 * ls, twinkle: 0.3,
+    move: alive ? 1 : 0, wave: 9, speed: 1.5, eye: 0.45 * blink(t, 2.2), pulse: lean === 'story' ? 0.5 : 0.12, turn: alive ? Math.sin(t * 0.37) * 0.07 : 0 });
   Object.assign(S.qHole, { alpha: A * 0.85 * lq, gain: 0.9, glow: 0.6 * lq, sat: 1 });
-  Object.assign(S.qDragon, { alpha: A * lq, gain: 1, sat: 1, glow: 0.55 * lq + (lean === 'qwasar' ? 0.2 : 0), wave: reduced ? 0 : 0.7, twinkle: 0.8 });
+  // Der Drache der App: atmet, blickt dem Mauszeiger nach und faucht von Zeit zu Zeit.
+  const q = S.qDragon, roar = clamp(1 - (t - roarT) / 1.5), rk = Math.sin(Math.PI * clamp((t - roarT) / 0.5));
+  const [hx] = toScreen(q, RIG_COIL, RIG_COIL.head.at[0], RIG_COIL.head.at[1]);
+  const look = mouseX >= 0 ? clamp((mouseX - hx) / (W * 0.5), -1, 1) * 0.11 : Math.sin(t * 0.5) * 0.05;
+  Object.assign(q, { alpha: A * lq, gain: 1 + roar * 0.25, sat: 1, glow: 0.55 * lq + (lean === 'qwasar' ? 0.2 : 0) + roar * 0.5, twinkle: 0.8,
+    move: alive ? 1 + rk * 1.2 : 0, eye: (0.9 + roar * 1.6) * blink(t, 0.7), pulse: 0.45 + roar * 0.55 + (lean === 'qwasar' ? 0.25 : 0), turn: alive ? look - rk * 0.05 : 0 });
+  dust(S.storyDragon, RIG_FLY, 5, 'lav', 0.8); dust(q, RIG_COIL, 9 + roar * 30, 'mint');
+  if (alive && vis > 0.4 && art >= 1 && t > nextRoar) { roarT = t; nextRoar = t + rnd(13, 8); }
+  if (alive && t - roarT > 0.12 && t - roarT < 0.75 && q.alpha > 0.3) breath(q, RIG_COIL, Math.round(70 * dt + Math.random()), 'mint');
+
+  // Durchflug: beim Aufreißen schießt der Drache aus dem Riss; später zieht er gelegentlich vorbei.
+  const f = S.flyer, dur = flight.kind === 0 ? 2.5 : 4.2, k = (t - flight.t0) / dur;
+  if (alive && k >= 0 && k <= 1 && vis > 0) {
+    const [p0, p1, p2] = flightPath(flight.kind), e = flight.kind === 0 ? 1 - Math.pow(1 - k, 2.2) * (1 - k * 0.2) : k, u = 1 - e;
+    const bx = (u * u * p0[0] + 2 * u * e * p1[0] + e * e * p2[0]) * W, by = (u * u * p0[1] + 2 * u * e * p1[1] + e * e * p2[1]) * RH;
+    const vx = (2 * u * (p1[0] - p0[0]) + 2 * e * (p2[0] - p1[0])) * W, vy = (2 * u * (p1[1] - p0[1]) + 2 * e * (p2[1] - p1[1])) * RH;
+    f.x = bx; f.y = by - sy; aim(f, vx, vy);
+    const far = flight.kind === 0 ? 1 : 0.5;
+    f.w = (portrait ? W * 0.95 : Math.min(W * 0.44, 720)) * far * lerp(0.7, 1.1, Math.sin(Math.PI * k));
+    Object.assign(f, { alpha: Math.min(1, Math.sin(Math.PI * k) * 3) * vis * (far < 1 ? 0.75 : 1), gain: 1.1, sat: 1, glow: 0.8, twinkle: 0.9, move: 1, wave: 20, speed: 9, eye: 1.6, pulse: 1, turn: 0 });
+    dust(f, RIG_FLY, 150 * far, 'mint', 1.2);
+    if (flight.kind === 0 && k > 0.3 && k < 0.5) breath(f, RIG_FLY, 2, 'mint', 0.6);
+  } else { f.alpha = 0; lastPos.delete(f); }
+  if (alive && vis > 0.6 && introT0 < 0 && t > nextFlight) { flight = { t0: t, kind: 1 + ((Math.random() * 2) | 0) }; nextFlight = t + rnd(22, 13); }
 }
 for (const h of document.querySelectorAll<HTMLElement>('.half')) {
   const which = h.dataset.lean as 'story' | 'qwasar';
-  const on = () => { lean = which; body.dataset.lean = which; }, off = () => { if (lean === which) { lean = ''; delete body.dataset.lean; } };
+  const on = () => { lean = which; body.dataset.lean = which; if (which === 'qwasar' && nowMs() / 1000 - roarT > 2.5 && art >= 1) roarT = nowMs() / 1000; };
+  const off = () => { if (lean === which) { lean = ''; delete body.dataset.lean; } };
   h.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') on(); }); h.addEventListener('pointerleave', off);
   h.addEventListener('focus', on); h.addEventListener('blur', off);
   h.addEventListener('click', (e) => {
@@ -175,13 +293,25 @@ for (const h of document.querySelectorAll<HTMLElement>('.half')) {
     try { history.replaceState(null, '', h.getAttribute('href')); } catch { /* eingebettete Vorschau */ }
   });
 }
-$<HTMLButtonElement>('.replay').addEventListener('click', () => { if (reduced) return; open = 0; seamDraw = 0; art = 0; startIntro(nowMs()); });
+$<HTMLButtonElement>('.replay').addEventListener('click', () => { if (reduced) return; open = 0; seamDraw = 0; art = 0; fx.clear(); startIntro(nowMs()); });
 
 /* ───────── Abschnitte mit Scrollfortschritt ───────── */
-type Track = { el: HTMLElement; top: number; len: number; beats: { el: HTMLElement; a: number; b: number; o: number }[] };
+type Beat = { el: HTMLElement; a: number; b: number; o: number; mark: HTMLElement | null; markText: string };
+type Track = { el: HTMLElement; top: number; len: number; beats: Beat[] };
+/** Überschriften werden in Wörter zerlegt, die nacheinander erscheinen. */
+function splitWords(el: HTMLElement) {
+  const words = el.textContent!.trim().split(/\s+/);
+  el.setAttribute('aria-label', words.join(' ')); el.textContent = '';
+  words.forEach((w, i) => { const s = document.createElement('span'); s.className = 'word'; s.setAttribute('aria-hidden', 'true'); s.style.setProperty('--i', String(i)); s.textContent = w; el.append(s, ' '); });
+  el.style.setProperty('--n', String(words.length + 1));
+}
 const mkTrack = (id: string): Track => {
   const el = $<HTMLElement>(id);
-  return { el, top: 0, len: 1, beats: [...el.querySelectorAll<HTMLElement>('.beat')].map((b) => ({ el: b, a: +b.dataset.in!, b: +b.dataset.out!, o: -1 })) };
+  if (!reduced) el.querySelectorAll<HTMLElement>('.beat h2, .beat h3').forEach(splitWords);
+  return { el, top: 0, len: 1, beats: [...el.querySelectorAll<HTMLElement>('.beat')].map((b) => {
+    const mark = b.querySelector<HTMLElement>('.mark');
+    return { el: b, a: +b.dataset.in!, b: +b.dataset.out!, o: -1, mark, markText: mark?.textContent ?? '' };
+  }) };
 };
 const k1 = mkTrack('#kapitel-1'), app = mkTrack('#app');
 /** Fortschritt 0…1, Sichtbarkeit 0…1 und Versatz der Bühne, solange sie noch nicht oder nicht mehr haftet. */
@@ -192,14 +322,20 @@ function progress(tr: Track) {
   return { p, yoff, vis };
 }
 function beats(tr: Track, p: number) {
-  const f = 0.04;
+  const f = 0.045;
   for (const b of tr.beats) {
-    const o = smooth(clamp((p - b.a) / f)) * smooth(clamp((b.b - p) / f));
+    const rise = clamp((p - b.a) / f), o = smooth(rise) * smooth(clamp((b.b - p) / f));
     const y = p < (b.a + b.b) / 2 ? (1 - o) * 26 : (o - 1) * 26;
-    const r = Math.round(o * 100) / 100;
+    const r = Math.round(o * 200) / 200;
     if (r === b.o && (r === 0 || r === 1)) continue;
     b.o = r; b.el.style.setProperty('--o', String(r)); b.el.style.setProperty('--y', `${reduced ? 0 : y.toFixed(1)}px`);
+    b.el.style.setProperty('--w', (p < (b.a + b.b) / 2 ? rise : 1).toFixed(3));
     b.el.style.visibility = r === 0 ? 'hidden' : 'visible';
+    // Die Zahl läuft wie auf einer Waage hoch, bis sie stehen bleibt.
+    if (b.mark && !reduced) {
+      const m = /^(\D*)(\d+)(.*)$/.exec(b.markText);
+      if (m) b.mark.textContent = p < (b.a + b.b) / 2 && rise < 1 ? `${m[1]}${Math.round(+m[2] * (1 - Math.pow(1 - rise, 3)))}${m[3]}` : b.markText;
+    }
   }
 }
 
@@ -210,47 +346,61 @@ const DEB = [[-0.62, 0.02, 0.09, 18], [0.6, -0.1, 0.06, -24], [0.74, 0.16, 0.045
 const KP = [0, 0.2, 0.44, 0.56, 0.7, 0.86, 1] as const;
 const K = {
   x: keys(KP, [0.66, 0.645, 0.735, 0.69, 0.645, 0.64, 0.64]), y: keys(KP, [0.56, 0.555, 0.35, 0.49, 0.645, 0.655, 0.648]),
-  rot: keys(KP, [0, 0, -10, 6, 13, 8, -7]), gain: keys(KP, [0.8, 0.8, 0.95, 0.7, 0.5, 0.42, 0.78]), sat: keys(KP, [0.3, 0.3, 0.5, 0.25, 0.12, 0.1, 0.38]),
-  glow: keys(KP, [0.25, 0.25, 0.45, 0.22, 0.1, 0.06, 0.42]), wave: keys(KP, [0.7, 0.7, 1, 0.8, 0.4, 0.1, 0.22]), tw: keys(KP, [0.1, 0.1, 0.3, 0.1, 0, 0, 1]),
+  rot: keys(KP, [0, 0, -10, 6, 13, 8, -5]), gain: keys(KP, [0.8, 0.8, 0.95, 0.7, 0.5, 0.42, 0.8]), sat: keys(KP, [0.3, 0.3, 0.5, 0.25, 0.12, 0.1, 0.42]),
+  glow: keys(KP, [0.25, 0.25, 0.45, 0.22, 0.1, 0.06, 0.45]), tw: keys(KP, [0.1, 0.1, 0.3, 0.1, 0, 0, 1]),
   size: keys(KP, [1, 1, 0.96, 1.04, 1.12, 1.12, 1.12]), dark: keys(KP, [0, 0, 0, 0.35, 0.9, 1, 0.55]),
   so: keys(KP, [0.4, 0.55, 1, 0.6, 0.35, 0.4, 1]), ss: keys(KP, [0.5, 0.6, 1, 0.7, 0.5, 0.55, 1.15]), rock: keys([0.5, 0.7], [1, 0]),
   // Faden zum Stern: gestrichelt beim Versuch, ihn zu erreichen; als ruhiger Lichtstrahl beim letzten Blick nach vorn.
   reach: keys([0.24, 0.4, 0.47, 0.54], [0, 0.7, 0.7, 0]), gaze: keys([0.86, 1], [0, 1]),
+  // Leben: Schwimmen wird beim Versuch kräftig, erlahmt im Sturz, am Boden bleibt nur der Atem.
+  wave: keys(KP, [11, 11, 19, 12, 6, 1.2, 3]), speed: keys(KP, [2, 2, 5, 3, 1.5, 0.8, 1.2]), move: keys(KP, [1, 1, 1.2, 1, 0.7, 0.45, 0.8]),
+  eye: keys(KP, [0.4, 0.4, 0.9, 0.4, 0.15, 0.08, 1.5]), pulse: keys(KP, [0.1, 0.1, 0.4, 0.05, 0, 0, 0.9]), dust: keys(KP, [5, 5, 26, 8, 1.5, 0, 14]),
+  hover: keys(KP, [12, 12, 7, 9, 4, 0, 1.5]), turn: keys(KP, [0, 0, -0.2, 0.06, 0.24, 0.3, -0.32]),
 };
-function updateK1() {
+function updateK1(t: number) {
   const { p, yoff, vis } = progress(k1);
   if (vis <= 0 && S.k1Dragon.alpha === 0) return;
   beats(k1, p);
-  const fy = (v: number) => (portrait ? 0.03 + v * 0.58 : v), fx = (v: number) => (portrait ? 0.5 + (v - 0.66) * 1.6 : v);
+  const fy = (v: number) => (portrait ? 0.03 + v * 0.58 : v), fx_ = (v: number) => (portrait ? 0.5 + (v - 0.66) * 1.6 : v);
   const base = portrait ? Math.min(W * 0.8, H * 0.38) : Math.min(W * 0.38, 680);
   const w = base * key(p, K.size);
   const d = S.k1Dragon;
-  d.x = fx(key(p, K.x)) * W + pmx * 10; d.y = fy(key(p, K.y)) * H + yoff + pmy * 10; d.w = w; d.rot = (key(p, K.rot) * Math.PI) / 180;
-  d.alpha = smooth(vis); d.gain = key(p, K.gain); d.sat = key(p, K.sat); d.glow = key(p, K.glow); d.wave = reduced ? 0 : key(p, K.wave); d.twinkle = key(p, K.tw);
+  d.x = fx_(key(p, K.x)) * W + pmx * 10; d.y = fy(key(p, K.y)) * H + yoff + pmy * 10; d.w = w; d.rot = (key(p, K.rot) * Math.PI) / 180; d.flip = false;
+  hover(d, t, 2.7, key(p, K.hover) * (portrait ? 0.6 : 1));
+  d.alpha = smooth(vis); d.gain = key(p, K.gain); d.sat = key(p, K.sat); d.glow = key(p, K.glow); d.twinkle = key(p, K.tw);
+  d.move = alive ? key(p, K.move) : 0; d.wave = key(p, K.wave); d.speed = key(p, K.speed);
+  d.eye = key(p, K.eye) * blink(t, 5.3); d.pulse = key(p, K.pulse); d.turn = alive ? key(p, K.turn) + Math.sin(t * 0.7) * 0.025 : key(p, K.turn);
+  dust(d, RIG_FLY, key(p, K.dust), 'lav', 0.9);
   k1Stage.style.setProperty('--dark', key(p, K.dark).toFixed(3));
   k1Stage.style.setProperty('--p', p.toFixed(4));
   const sx = (portrait ? 0.8 : 0.87) * W + pmx * 4, sY = (portrait ? 0.12 : 0.17) * H + pmy * 4;
   star.style.setProperty('--sx', `${sx}px`); star.style.setProperty('--sy', `${sY}px`);
-  const reach = key(p, K.reach), gaze = key(p, K.gaze), c = Math.cos(d.rot), sn = Math.sin(d.rot), hx = w * 0.36, hy = w * -0.1;
-  const headX = d.x + hx * c - hy * sn, headY = d.y - yoff + hx * sn + hy * c;
+  const reach = key(p, K.reach), gaze = key(p, K.gaze);
+  const [headX, headYs] = toScreen(d, RIG_FLY, 742, 172), headY = headYs - yoff;
   for (const l of threadLines) { l.setAttribute('x1', headX.toFixed(1)); l.setAttribute('y1', headY.toFixed(1)); l.setAttribute('x2', sx.toFixed(1)); l.setAttribute('y2', sY.toFixed(1)); }
   thread.style.setProperty('--to', Math.max(reach, gaze * 0.55).toFixed(3)); thread.style.setProperty('--tg', gaze.toFixed(3));
   thread.style.setProperty('--td', gaze > 0 ? 'none' : '2 9');
+  // Licht des Sterns wandert beim letzten Blick als Funken zum Drachen.
+  if (alive && gaze > 0.3 && vis > 0.5 && Math.random() < 22 * dt) {
+    const k = Math.random();
+    fx.emit(lerp(sx, headX, k), lerp(sY, headY, k) + yoff, (headX - sx) * 0.25, (headY - sY) * 0.25, rnd(1.2, 0.6), rnd(4, 1.5), 'white', 0.4);
+  }
   star.style.setProperty('--so', key(p, K.so).toFixed(3)); star.style.setProperty('--ss', key(p, K.ss).toFixed(3));
   // Asteroid steigt von unten herauf und trägt den Drachen.
-  const wEnd = base * 1.12, aw = wEnd * 1.2, landX = fx(0.64) * W, landY = fy(0.655) * H + wEnd * 0.623 * 0.5;
-  const rise = key(p, K.rock);
+  const wEnd = base * 1.12, aw = wEnd * 1.2, landX = fx_(0.64) * W, landY = fy(0.655) * H + wEnd * 0.623 * 0.5;
+  const rise = key(p, K.rock), bob = alive ? Math.sin(t * 0.5) * 3 : 0;
   rock.style.setProperty('--aw', `${aw.toFixed(0)}px`);
-  rock.style.setProperty('--ax', `${(landX - aw * 0.5).toFixed(1)}px`); rock.style.setProperty('--ay', `${(landY - aw * 0.11 + rise * H * 0.6).toFixed(1)}px`);
+  rock.style.setProperty('--ax', `${(landX - aw * 0.5).toFixed(1)}px`); rock.style.setProperty('--ay', `${(landY - aw * 0.11 + rise * H * 0.6 + bob).toFixed(1)}px`);
   rock.style.setProperty('--ao', String(1 - rise * 0.6));
   debris.forEach((el, i) => {
     const [dx, dy, dw, dr] = DEB[i];
     el.style.setProperty('--dw', `${(aw * dw).toFixed(0)}px`); el.style.setProperty('--dx', `${(landX + aw * dx).toFixed(1)}px`);
-    el.style.setProperty('--dy', `${(landY + aw * dy + rise * H * (0.75 + i * 0.2)).toFixed(1)}px`); el.style.setProperty('--dr', `${dr + p * 60 * (i % 2 ? -1 : 1)}deg`);
+    el.style.setProperty('--dy', `${(landY + aw * dy + rise * H * (0.75 + i * 0.2) + (alive ? Math.sin(t * 0.4 + i * 2) * 8 : 0)).toFixed(1)}px`);
+    el.style.setProperty('--dr', `${dr + p * 60 * (i % 2 ? -1 : 1) + (alive ? t * (6 + i * 3) * (i % 2 ? -1 : 1) : 0)}deg`);
   });
 }
 
-/* Qwasar von innen: das Smartphone mit echten Aufnahmen. */
+/* Qwasar von innen: das Smartphone mit echten Aufnahmen, umkreist vom Drachen. */
 const device = $<HTMLElement>('.device'), phone = $<HTMLElement>('.phone'), screen = $<HTMLElement>('.screen');
 const clips = { heute: $<HTMLVideoElement>('[data-clip="heute"]'), training: $<HTMLVideoElement>('[data-clip="training"]') };
 screen.style.setProperty('--poster', `url("${posterHeuteUrl}")`);
@@ -269,7 +419,7 @@ const AK = {
   ry: keys(AP, [-26, -14, -9, 10, 8, 0, 0, -6, -4]), rx: keys(AP, [9, 4, 2, 2, 2, 0, 0, 2, 2]),
   ps: keys(AP, [0.9, 1, 1, 1, 1, 1.3, 1.3, 1, 1]), cap: keys(AP, [1, 1, 1, 1, 1, 0, 0, 1, 1]),
 };
-function updateApp() {
+function updateApp(t: number) {
   const { p, vis } = progress(app);
   if (vis <= 0 && S.appHole.alpha === 0) return;
   beats(app, p);
@@ -284,17 +434,38 @@ function updateApp() {
   }
   const zoom = key(p, AK.ps), z = portrait ? 1 + (zoom - 1) * 0.15 : zoom;
   const enter = sy < app.top ? clamp((app.top - sy) / H) : 0;
-  phone.style.setProperty('--ry', `${reduced ? 0 : (key(p, AK.ry) - enter * 14 + pmx * 3).toFixed(2)}deg`);
-  phone.style.setProperty('--rx', `${reduced ? 0 : (key(p, AK.rx) + enter * 8 - pmy * 2).toFixed(2)}deg`);
+  const fl = alive ? 1 : 0;
+  phone.style.setProperty('--ry', `${reduced ? 0 : (key(p, AK.ry) - enter * 14 + pmx * 3 + Math.sin(t * 0.6) * 2.2 * fl).toFixed(2)}deg`);
+  phone.style.setProperty('--rx', `${reduced ? 0 : (key(p, AK.rx) + enter * 8 - pmy * 2 + Math.sin(t * 0.47 + 1) * 1.4 * fl).toFixed(2)}deg`);
+  phone.style.setProperty('--py', `${(Math.sin(t * 0.8) * 7 * fl).toFixed(1)}px`);
   phone.style.setProperty('--ps', (z - enter * 0.08).toFixed(3));
   phone.style.setProperty('--oy', portrait ? '20%' : '62%');
-  phone.style.setProperty('--gx', `${(50 + key(p, AK.ry) * 1.6).toFixed(1)}%`);
-  phone.style.setProperty('--lit', (z - 1).toFixed(2));
+  phone.style.setProperty('--gx', `${(50 + key(p, AK.ry) * 1.6 + Math.sin(t * 0.6) * 6 * fl).toFixed(1)}%`);
+  phone.style.setProperty('--lit', (z - 1 + (0.25 + 0.25 * Math.sin(t * 1.1)) * fl).toFixed(2));
   device.style.setProperty('--cap', key(p, AK.cap).toFixed(2));
-  const r = device.getBoundingClientRect(), pw = phone.offsetWidth;
+  const r = device.getBoundingClientRect(), pw = phone.offsetWidth, cx = r.left + r.width / 2, cy = r.top + phone.offsetHeight * 0.46;
   const hole = S.appHole;
-  hole.x = r.left + r.width / 2 + pmx * 6; hole.y = r.top + phone.offsetHeight * 0.46 + pmy * 6; hole.w = pw * (portrait ? 2.1 : 2.5);
+  hole.x = cx + pmx * 6; hole.y = cy + pmy * 6; hole.w = pw * (portrait ? 2.1 : 2.5);
   hole.alpha = smooth(vis) * 0.55; hole.gain = 0.8; hole.glow = 0.7; hole.sat = 1;
+  // Der Drache umkreist das Smartphone: vorn groß und hell, hinten kleiner, vom Gerät verdeckt.
+  const f = S.appFlyer;
+  if (alive) {
+    const a = t * 0.5, rx = portrait ? Math.min(W * 0.46, pw * 1.25) : pw * 1.25, ry = pw * (portrait ? 0.5 : 0.42), front = Math.sin(a);
+    f.x = cx + Math.cos(a) * rx; f.y = cy + pw * 0.25 + front * ry + Math.sin(t * 1.3) * 6;
+    aim(f, -Math.sin(a) * rx, Math.cos(a) * ry + Math.cos(t * 1.3) * 8);
+    f.w = pw * (portrait ? 1.15 : 1.35) * (0.82 + 0.2 * front);
+    Object.assign(f, { alpha: smooth(vis) * (0.55 + 0.4 * (front * 0.5 + 0.5)) * (1 - clamp((z - 1) * 3)), gain: 0.85 + 0.2 * front, sat: 1, glow: 0.5, twinkle: 0.8,
+      move: 1, wave: 16, speed: 5, eye: 1.2 * blink(t, 3.3), pulse: 0.7, turn: Math.sin(t * 0.9) * 0.06 });
+    dust(f, RIG_FLY, 34, 'mint', 0.9);
+  } else f.alpha = 0;
+}
+
+/** Schwebender Staub über der ganzen Seite. */
+let moteCarry = 0;
+function motes() {
+  if (!alive) return;
+  moteCarry += (W < 800 ? 3 : 7) * dt;
+  for (; moteCarry >= 1; moteCarry--) fx.emit(rnd(W), rnd(H * 1.1), rnd(10, -10), rnd(-4, -22), rnd(7, 3.5), rnd(3.2, 1), sy > k1.top - H * 0.5 && sy < app.top - H * 0.5 ? 'lav' : Math.random() < 0.5 ? 'mint' : 'lav', 0.05);
 }
 
 /* ───────── Maße, Schleife ───────── */
@@ -304,7 +475,7 @@ function measure() {
   for (const tr of [k1, app]) { tr.top = tr.el.offsetTop; tr.len = Math.max(1, tr.el.offsetHeight - H); }
   const dpr = Math.min(devicePixelRatio || 1, W < 800 ? 2 : 1.75);
   skyDpr = Math.min(dpr, 1.5); sky.width = Math.round(W * skyDpr); sky.height = Math.round(H * skyDpr);
-  sprites?.resize(W, H, dpr);
+  sprites?.resize(W, H, dpr); fx.resize(W, H, Math.min(dpr, 1.5));
   seedStars(); lastGeo = '';
 }
 let rw = 0, rh = 0;
@@ -313,18 +484,29 @@ addEventListener('resize', () => {
   if (innerWidth === rw && Math.abs(innerHeight - rh) < 160) return;
   rw = innerWidth; rh = innerHeight; measure();
 });
-addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse' || reduced) return; mx = (e.clientX / W) * 2 - 1; my = (e.clientY / H) * 2 - 1; }, { passive: true });
+addEventListener('pointermove', (e) => {
+  if (e.pointerType !== 'mouse' || reduced) return;
+  mouseX = e.clientX; mx = (e.clientX / W) * 2 - 1; my = (e.clientY / H) * 2 - 1;
+}, { passive: true });
+document.addEventListener('pointerleave', () => { mouseX = -1; });
+// Antippen oder Klicken ins Freie lässt Sternenstaub aufstieben.
+addEventListener('pointerdown', (e) => {
+  if (!alive || (e.target as Element).closest('a, button, video')) return;
+  for (let i = 0; i < 26; i++) { const a = rnd(6.283), sp = rnd(220, 40); fx.emit(e.clientX, e.clientY, Math.cos(a) * sp, Math.sin(a) * sp, rnd(1.3, 0.5), rnd(6, 2), Math.random() < 0.5 ? 'mint' : 'lav', 2.2); }
+}, { passive: true });
 
-let hidden = false;
-document.addEventListener('visibilitychange', () => { hidden = document.hidden; if (!hidden && !manual) requestAnimationFrame(frame); });
+let hidden = false, lastNow = -1, lastSy = 0;
+document.addEventListener('visibilitychange', () => { hidden = document.hidden; lastNow = -1; if (!hidden && !manual) requestAnimationFrame(frame); });
 function frame(now: number) {
   if (hidden) return;
   if (manual) now = clock;
   const t = now / 1000; sy = scrollY;
+  dt = lastNow < 0 ? 0.016 : clamp((now - lastNow) / 1000, 0.001, 0.05); lastNow = now;
   pmx += (mx - pmx) * 0.06; pmy += (my - pmy) * 0.06;
   nebula.style.setProperty('--neb-y', `${(-sy * 0.02).toFixed(1)}px`);
-  drawSky(t); updateRift(now, t); updateK1(); updateApp();
+  drawSky(t); updateRift(now, t); updateK1(t); updateApp(t); motes();
   sprites?.draw(reduced ? 0 : t);
+  fx.step(dt, sy - lastSy); lastSy = sy;
   if (!manual) requestAnimationFrame(frame);
 }
 
@@ -333,4 +515,5 @@ if (reduced || scrollY > innerHeight * 0.5) endIntro(); else startIntro(nowMs())
 if (manual) (window as unknown as { __tick: (ms: number) => void }).__tick = (ms) => { clock += ms; frame(clock); };
 void document.fonts?.ready.then(measure);
 addEventListener('load', measure);
+lastSy = scrollY;
 requestAnimationFrame(frame);

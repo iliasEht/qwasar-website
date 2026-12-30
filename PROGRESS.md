@@ -210,6 +210,13 @@ Branch `claude/website-3`, nur lokal, **nicht gepusht**. `main` ist unverändert
 - **Qwasar von innen:** Smartphone mit echten Aufnahmen der App (Heute, Training), Wechsel passend zum Abschnitt, Zoom auf die Übungsliste.
 - `?uhr=manuell` hält die Zeit an; `window.__tick(ms)` schaltet weiter (reproduzierbare Aufnahmen und Tests).
 
+## Nachtrag: lebendige Figuren
+- Der Drache ist kein stehendes Bild mehr. Über dem Originalbild liegt ein Gitter mit Rückgrat und Gelenken (`RIG_FLY`, `RIG_COIL` in `src/proto/sprites.ts`): Eine Welle läuft durch den Körper, Mähne, Barteln, Klauen und Schweif bewegen sich einzeln, die Brust atmet, der Kopf dreht sich (am Desktop dem Mauszeiger nach), die Augen glühen und blinzeln, Energie läuft durch den Körper.
+- Verhalten: Beim Aufreißen schießt der Drache aus dem Riss und zieht später gelegentlich vorbei. Der Drache der App faucht alle paar Sekunden und beim Überfahren seiner Seite (Funken aus dem Maul). In Kapitel 1 schwimmt er kräftig beim Griff nach dem Stern, erlahmt im Sturz und atmet am Boden nur noch. Im App-Abschnitt umkreist er das Smartphone.
+- Umgebung: Sternenstaub hinter jedem Drachen, Funken aus der Naht, Sternschnuppen, schwebender Staub, strömende Scheiben der schwarzen Löcher, treibender Nebel, schwebendes Smartphone, Wörter der Überschriften erscheinen nacheinander, die Zahl 165 läuft wie auf einer Waage hoch, Antippen ins Freie lässt Staub aufstieben (`src/proto/fx.ts`).
+- Bei reduzierter Bewegung ist all das abgeschaltet.
+- Rückgrat und Gelenke sind nach Augenmaß auf die vorhandenen Grafiken gesetzt. Für ein echtes Flügelschlagen oder ein sich öffnendes Maul bräuchte es die Grafik in getrennten Ebenen (Kopf, Kiefer, Körper, Beine).
+
 ## App-Aufnahmen
 - App lokal aus `fit-tracker/public` gestartet, Onboarding mit erfundenen Angaben durchlaufen (männlich, 30 Jahre, 180 cm, 80 kg, „Sportlicher werden“, Krafttraining, 4 Tage, Gym). Keine echten Daten; der fest hinterlegte Gewichtswert im App-Code erscheint nicht.
 - Schriften der App (Google Fonts) wurden für die Aufnahme lokal aus `@fontsource` eingesetzt, weil externe Adressen hier gesperrt sind.

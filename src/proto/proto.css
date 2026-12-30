@@ -24,11 +24,12 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* ───────── feste Ebenen ───────── */
-#nebula, #sky, #worlds, #gl { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-#nebula { z-index: 0; background: center / cover no-repeat var(--nebula); filter: blur(34px) saturate(1.25); opacity: 0.42; transform: scale(1.18) translate3d(0, var(--neb-y, 0px), 0); }
+#nebula, #sky, #worlds, #gl, #fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#nebula { z-index: 0; background: center / cover no-repeat var(--nebula); filter: blur(34px) saturate(1.25); opacity: 0.42; transform: scale(1.18) translate3d(0, var(--neb-y, 0px), 0); animation: neb 46s ease-in-out infinite alternate; }
+@keyframes neb { to { rotate: 5deg; scale: 1.12; opacity: 0.55; } }
 #sky { z-index: 0; }
 #worlds { z-index: 1; will-change: transform; }
-#gl { z-index: 2; }
+#gl, #fx { z-index: 2; }
 main { position: relative; z-index: 3; }
 .world { position: absolute; inset: 0; opacity: 0; }
 .world-story { background:
@@ -70,10 +71,24 @@ main { position: relative; z-index: 3; }
 .half-sub { color: var(--soft); font-size: 1.02rem; line-height: 1.4; }
 .half-cta { margin-top: 12px; display: inline-flex; align-items: center; gap: 10px; font: 600 0.95rem/1 var(--sans); padding: 14px 20px; border-radius: 999px;
   border: 1px solid var(--line); background: rgba(3, 4, 7, 0.45); backdrop-filter: blur(6px); transition: background 0.3s ease, border-color 0.3s ease, transform 0.3s var(--ease), color 0.3s ease; }
+.half-cta { position: relative; overflow: hidden; }
+.half-cta::before { content: ''; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.28) 50%, transparent 70%); translate: -120% 0; animation: sheen 5.5s ease-in-out infinite; }
+.half-qwasar .half-cta::before { animation-delay: 2.7s; }
+@keyframes sheen { 0%, 62% { translate: -120% 0; } 100% { translate: 120% 0; } }
+.half-title { animation: titleglow 5s ease-in-out infinite alternate; }
+.half-qwasar .half-title { animation-delay: -2.5s; }
+@keyframes titleglow { to { filter: brightness(1.18); } }
 .half-cta::after { content: ''; width: 8px; height: 8px; border: solid currentColor; border-width: 2px 2px 0 0; transform: rotate(45deg); transition: transform 0.3s var(--ease); }
 .half-story:is(:hover, :focus-visible) .half-cta { background: var(--lavender); border-color: var(--lavender); color: #0b0620; transform: translateY(-2px); }
 .half-qwasar:is(:hover, :focus-visible) .half-cta { background: var(--mint); border-color: var(--mint); color: #02130d; transform: translateY(-2px); }
-.half:is(:hover, :focus-visible) .half-cta::after { transform: translateX(3px) rotate(45deg); }
+.half:is(:hover, :focus-visible) .half-cta { position: relative; overflow: hidden; }
+.half-cta::before { content: ''; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.28) 50%, transparent 70%); translate: -120% 0; animation: sheen 5.5s ease-in-out infinite; }
+.half-qwasar .half-cta::before { animation-delay: 2.7s; }
+@keyframes sheen { 0%, 62% { translate: -120% 0; } 100% { translate: 120% 0; } }
+.half-title { animation: titleglow 5s ease-in-out infinite alternate; }
+.half-qwasar .half-title { animation-delay: -2.5s; }
+@keyframes titleglow { to { filter: brightness(1.18); } }
+.half-cta::after { transform: translateX(3px) rotate(45deg); }
 .half:focus-visible { outline: none; }
 .half:focus-visible .half-cta { outline: 2px solid #fff; outline-offset: 4px; }
 body[data-lean='story'] .half-qwasar .half-text, body[data-lean='qwasar'] .half-story .half-text { opacity: 0.55; }
@@ -106,6 +121,7 @@ body.intro .half { pointer-events: none; }
 .appshow { height: 460svh; }
 .stage { position: sticky; top: 0; height: 100svh; overflow: clip; }
 .beat { position: absolute; opacity: var(--o, 0); transform: translate3d(0, var(--y, 24px), 0); will-change: opacity, transform; pointer-events: none; }
+.word { display: inline-block; --k: clamp(0, calc(var(--w, 1) * var(--n, 1) - var(--i, 0)), 1); opacity: var(--k); transform: translate3d(0, calc((1 - var(--k)) * 0.45em), 0); filter: blur(calc((1 - var(--k)) * 6px)); }
 .kicker { font: 600 0.78rem/1 var(--sans); letter-spacing: 0.22em; text-transform: uppercase; color: var(--lavender); margin-bottom: 18px; }
 .kicker span { color: var(--faint); margin-left: 10px; letter-spacing: 0.12em; }
 
@@ -120,6 +136,9 @@ body.intro .half { pointer-events: none; }
   background: linear-gradient(180deg, #f2f5ff 10%, #8f86b8 95%); -webkit-background-clip: text; background-clip: text; color: transparent; margin-bottom: 0.08em; }
 .chapter .em { color: var(--ice); font: italic 400 1.18em/1.45 var(--serif); }
 .lone-star { position: absolute; left: 0; top: 0; width: 0; height: 0; transform: translate3d(var(--sx, 0), var(--sy, 0), 0); }
+.lone-star::after { content: ''; position: absolute; left: -90px; top: -90px; width: 180px; height: 180px; border-radius: 50%; opacity: calc(var(--so, 0.3) * 0.5);
+  background: radial-gradient(circle, rgba(198, 179, 255, 0.35), transparent 62%); animation: starpulse 3.2s ease-in-out infinite; }
+@keyframes starpulse { 50% { scale: 1.9; opacity: 0; } }
 .lone-star i { position: absolute; left: -160px; top: -160px; width: 320px; height: 320px; opacity: var(--so, 0.3); transform: scale(var(--ss, 0.5));
   background:
     radial-gradient(circle, #fff 0, rgba(255, 255, 255, 0.95) 1.6%, rgba(234, 255, 246, 0.5) 4%, rgba(198, 179, 255, 0.16) 14%, transparent 46%),
@@ -189,6 +208,6 @@ body.intro .fallback-art { opacity: 0; }
 @media (orientation: portrait) { .fa-story, .fa-qwasar { top: 6%; width: min(64%, 46svh); } .fa-k1 { right: auto; left: 10%; top: 16%; width: 80vw; } }
 
 @media (prefers-reduced-motion: reduce) {
-  * { transition-duration: 0.01ms !important; }
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation: none !important; }
   .replay { display: none; }
 }
