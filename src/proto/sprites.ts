@@ -23,7 +23,12 @@ export type Rig = {
 export type Sprite = {
   /** Mittelpunkt und Breite in CSS-Pixeln des Viewports. */
   x: number; y: number; w: number;
-  rot: number; alpha: number; flip: boolean;
+  /**
+   * rot: Drehung. Bei fliegenden Figuren (nose ≠ 0) ist das die Flugrichtung; `nose` ist der Winkel, in dem die Grafik von sich aus blickt.
+   * roll: 1 = Bauch unten, −1 = gespiegelt; Zwischenwerte wirken wie eine Rolle um die Längsachse.
+   * bend: Der Schweif legt sich in die Kurve (Bildpunkte am Schweifende).
+   */
+  rot: number; alpha: number; nose: number; roll: number; bend: number;
   /** Licht: Lichthof 0…2, Sättigung 0…1, Helligkeit, Funkeln 0…1, Energiepuls 0…1, Augen 0…2. */
   glow: number; sat: number; gain: number; twinkle: number; pulse: number; eye: number;
   /** Leben: Anteil aller Eigenbewegung 0…1, Wellenhöhe (Bildpunkte), Wellentempo, Kopfdrehung (Bogenmaß). */
@@ -37,7 +42,7 @@ type Entry = { s: Sprite; rig: Rig | null; tex: WebGLTexture | null; vao: WebGLV
 const PAD = 0.16, GX = 56, GY = 36, MAXJ = 8;
 const VERT = `#version 300 es
 in vec2 aUv; in vec3 aSpine;
-uniform vec2 uCenter, uSize, uView, uImg; uniform float uRot, uFlip, uTime, uMove, uWave, uSpeed;
+uniform vec2 uCenter, uSize, uView, uImg; uniform float uRot, uNose, uRoll, uBend, uTime, uMove, uWave, uSpeed;
 uniform vec4 uP[${MAXJ}]; uniform vec4 uD[${MAXJ}]; uniform vec4 uHead;
 out vec2 vUv; out float vU;
 void main() {
@@ -54,9 +59,13 @@ void main() {
     if (P.w < 0.5) d += g * uD[i].xy * s; else if (P.w < 1.5) d += g * r * uD[i].x * s; else d += g * vec2(-r.y, r.x) * uD[i].x * s;
   }
   d *= uMove;
+  // In der Kurve bleibt der Schweif auf der geflogenen Bahn zurück.
+  if (u >= 0.0) d += aSpine.yz * uBend * (1.0 - u) * (1.0 - u);
   vec2 hr = p - uHead.xy; float hg = exp(-dot(hr, hr) / (uHead.z * uHead.z)), hc = cos(uHead.w), hs = sin(uHead.w);
   d += hg * (vec2(hr.x * hc - hr.y * hs, hr.x * hs + hr.y * hc) - hr);
-  vec2 l = ((p + d) / uImg - 0.5) * uSize; if (uFlip > 0.5) l.x = -l.x;
+  vec2 l = ((p + d) / uImg - 0.5) * uSize;
+  float nc = cos(uNose), ns = sin(uNose);
+  l = vec2(l.x * nc - l.y * ns, l.x * ns + l.y * nc); l.y *= uRoll;
   float c = cos(uRot), s = sin(uRot);
   vec2 q = vec2(l.x * c - l.y * s, l.x * s + l.y * c) + uCenter;
   gl_Position = vec4(q.x / uView.x * 2.0 - 1.0, 1.0 - q.y / uView.y * 2.0, 0.0, 1.0);
@@ -107,7 +116,7 @@ void main() {
 }`;
 
 export const sprite = (over: Partial<Sprite> = {}): Sprite => ({
-  x: 0, y: 0, w: 100, rot: 0, alpha: 0, flip: false, glow: 0.6, sat: 1, gain: 1, twinkle: 0.5, pulse: 0, eye: 0,
+  x: 0, y: 0, w: 100, rot: 0, alpha: 0, nose: 0, roll: 1, bend: 0, glow: 0.6, sat: 1, gain: 1, twinkle: 0.5, pulse: 0, eye: 0,
   move: 1, wave: 12, speed: 2.2, turn: 0, swirl: 0, tint: [1, 1, 1], ...over,
 });
 
@@ -126,8 +135,8 @@ function sampleSpine(pts: [number, number][], n: number) {
 /** Bildpunkt einer Figur → Position im Viewport (ohne Verformung; für Sternenstaub, Atem, Blickrichtung). */
 export function toScreen(s: Sprite, rig: Rig, px: number, py: number): [number, number] {
   const h = s.w * (rig.size[1] / rig.size[0]);
-  let lx = (px / rig.size[0] - 0.5) * s.w; const ly = (py / rig.size[1] - 0.5) * h;
-  if (s.flip) lx = -lx;
+  const ix = (px / rig.size[0] - 0.5) * s.w, iy = (py / rig.size[1] - 0.5) * h;
+  const nc = Math.cos(s.nose), ns = Math.sin(s.nose), lx = ix * nc - iy * ns, ly = (ix * ns + iy * nc) * s.roll;
   const c = Math.cos(s.rot), sn = Math.sin(s.rot);
   return [s.x + lx * c - ly * sn, s.y + lx * sn + ly * c];
 }
@@ -149,7 +158,7 @@ export function createSprites(canvas: HTMLCanvasElement) {
   } catch (e) { console.warn('Qwasar: WebGL2 nicht nutzbar', e); return null; }
   gl.useProgram(prog);
   const U = (n: string) => gl.getUniformLocation(prog, n);
-  const u = { center: U('uCenter'), size: U('uSize'), view: U('uView'), img: U('uImg'), rot: U('uRot'), flip: U('uFlip'), time: U('uTime'), alpha: U('uAlpha'),
+  const u = { center: U('uCenter'), size: U('uSize'), view: U('uView'), img: U('uImg'), rot: U('uRot'), nose: U('uNose'), roll: U('uRoll'), bend: U('uBend'), time: U('uTime'), alpha: U('uAlpha'),
     glow: U('uGlow'), sat: U('uSat'), gain: U('uGain'), tw: U('uTwinkle'), pulse: U('uPulse'), eye: U('uEye'), eyes: U('uEyes'), swirl: U('uSwirl'), tint: U('uTint'),
     move: U('uMove'), wave: U('uWave'), speed: U('uSpeed'), P: U('uP'), D: U('uD'), head: U('uHead') };
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -230,7 +239,7 @@ export function createSprites(canvas: HTMLCanvasElement) {
         gl.bindVertexArray(vao); gl.bindTexture(gl.TEXTURE_2D, tex);
         const [iw, ih] = rig?.size ?? [1, 1];
         gl.uniform2f(u.center, s.x, s.y); gl.uniform2f(u.size, s.w, h); gl.uniform2f(u.img, iw, ih);
-        gl.uniform1f(u.rot, s.rot); gl.uniform1f(u.flip, s.flip ? 1 : 0);
+        gl.uniform1f(u.rot, s.rot); gl.uniform1f(u.nose, s.nose); gl.uniform1f(u.roll, s.roll); gl.uniform1f(u.bend, s.bend);
         gl.uniform1f(u.alpha, s.alpha); gl.uniform1f(u.glow, s.glow); gl.uniform1f(u.sat, s.sat); gl.uniform1f(u.gain, s.gain);
         gl.uniform1f(u.tw, s.twinkle); gl.uniform1f(u.pulse, s.pulse); gl.uniform1f(u.eye, s.eye); gl.uniform1f(u.swirl, s.swirl);
         gl.uniform3f(u.tint, s.tint[0], s.tint[1], s.tint[2]);
