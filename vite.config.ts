@@ -44,5 +44,6 @@ function appScreens(): Plugin {
 
 export default defineConfig({
   plugins: [appScreens()],
-  build: { target: 'es2022', chunkSizeWarningLimit: 900, sourcemap: true },
+  // prototyp.html ist die Testseite der Website 3.0 (erreichbar unter /prototyp, nicht verlinkt, noindex).
+  build: { target: 'es2022', chunkSizeWarningLimit: 900, sourcemap: true, rollupOptions: { input: { main: 'index.html', prototyp: 'prototyp.html' } } },
 });

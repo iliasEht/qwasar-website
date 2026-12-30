@@ -246,3 +246,9 @@ Branch `claude/website-3`, nur lokal, **nicht gepusht**. `main` ist unverändert
 - Die vier Texte im Abschnitt „Qwasar von innen“ sind neue Vorschläge und nicht freigegeben.
 - Die App-Grafiken liegen jetzt in `src/proto/assets/`. Dieses Repository ist öffentlich: vor einem Push entscheiden.
 - Ernährung und Fortschritt sind mit den Demodaten noch leer; für diese Ansichten müssen Beispieleinträge angelegt werden.
+
+## Nachtrag: Testseite /prototyp online (30.12.2026)
+- Auf ausdrücklichen Wunsch des Auftraggebers: `prototyp.html` wird jetzt mitgebaut (`vite.config.ts`, zweiter Einstieg) und ist unter `/prototyp` erreichbar. Nicht verlinkt, `noindex`. Startseite, `/geschichte` und `/qwasar` sind unverändert.
+- `scripts/postbuild.mjs`: Die Sicherheitsrichtlinie erlaubt zusätzlich `blob:` für Bilder und Abrufe. Das braucht das 3D-Modell, das seine Bemalung in sich trägt.
+- Geprüft vor dem Hochladen (Produktionsbuild mit denselben Sicherheits-Headern, emuliertes Chromium): `/prototyp` in 1440 und 390 px sowie `/`, `/geschichte`, `/qwasar` laden ohne Skriptfehler. Die bestehende Playwright-Testreihe lief nicht (kein Playwright-Browser in dieser Umgebung).
+- Das Repository ist öffentlich: App-Grafiken, App-Aufnahmen und das 3D-Modell sind damit öffentlich abrufbar. Der Auftraggeber wurde darauf hingewiesen und hat so entschieden.

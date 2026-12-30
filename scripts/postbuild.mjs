@@ -50,9 +50,10 @@ if (SITE) {
   writeFileSync(new URL('sitemap.xml', dist), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${Object.keys(routes).map((p) => `  <url><loc>${SITE}/${p}</loc><lastmod>${today}</lastmod></url>`).join('\n')}\n</urlset>\n`);
 }
 // Das Wartelistenformular darf nur an die ausdrücklich eingerichtete Adresse senden.
+// blob: braucht die Testseite /prototyp: Das 3D-Modell trägt seine Bemalung in sich und reicht sie als blob-Adresse weiter.
 let wl = '';
 try { wl = process.env.VITE_WAITLIST_ENDPOINT ? ' ' + new URL(process.env.VITE_WAITLIST_ENDPOINT).origin : ''; } catch { /* ungültige Adresse: bleibt gesperrt */ }
-const csp = `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'${wl}; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'`;
+const csp = `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' blob:${wl}; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'`;
 writeFileSync(new URL('_headers', dist), `/*
   Content-Security-Policy: ${csp}
   X-Content-Type-Options: nosniff
