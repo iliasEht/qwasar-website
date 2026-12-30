@@ -7,3 +7,4 @@ reports/tmp/
 .netlify/
 reports/viewports/
 *.zip
+dist-proto

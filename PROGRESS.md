@@ -197,3 +197,34 @@ Rückmeldung vom echten Gerät: Der Drache wirkte körnig. Ursache: Smartphones 
 - Kantenglättung des Browsers zusätzlich getestet und verworfen: kaum sichtbarer Gewinn, deutliche Kosten.
 - Messung (emuliertes Handy, Software-Darstellung, alle Werte Bilder je Sekunde): automatisches Profil Ruhe 60 → 60, Scrollen der Geschichte 47,5 → 43,8; mit 4-facher CPU-Drosselung 29–38 → 22–28. Erzwungenes Profil `mobile-balanced`: 19–21 → 15–18. Die Software-Darstellung rechnet jeden Bildpunkt auf dem Prozessor; auf einer echten Grafikeinheit ist der Unterschied nicht gemessen.
 - Funktionstests danach: 81 bestanden, 0 fehlgeschlagen, 5 übersprungen. Vergleichsbild: `reports/drache-2.0/handy-schaerfe-vorher-nachher.png` (links vorher, rechts nachher; erst leichtestes, dann ausgewogenes Profil).
+
+# Nachtrag: Prototyp Website 3.0 (Riss, Kapitel 1, ein Handy-Abschnitt)
+
+Branch `claude/website-3`, nur lokal, **nicht gepusht**. `main` ist unverändert. Die Website selbst (`index.html`, `src/` außer `src/proto/`) wurde nicht angefasst.
+
+## Was der Prototyp zeigt
+- `prototyp.html` mit `src/proto/` (eigene Seite wie `lab.html`, nicht Teil des Produktionsbuilds). Bauen: `npm run proto:build` nach `dist-proto/`.
+- **Ein Drache, ein Look:** Statt der prozeduralen 3D-Figur die gemalten Originalgrafiken der App (`fit-tracker/public/brand/`), als Ebenen in WebGL2 (`src/proto/sprites.ts`): Wogen, Lichthof, Funkeln der Sternpunkte. Ohne WebGL2 erscheinen dieselben Grafiken als ruhige Bilder.
+- **Riss:** Naht zeichnet sich, reißt auf, beide Welten kommen aus der Tiefe. Die gewählte Seite wird heller, die Naht weicht aus. Hochformat: oben Geschichte, unten Qwasar.
+- **Kapitel 1:** scrollgesteuert, Texte unverändert aus `index.html`. Motiv: matter Drache, einzelner Stern, Versuch, Sturz, Asteroid, Blick nach vorn.
+- **Qwasar von innen:** Smartphone mit echten Aufnahmen der App (Heute, Training), Wechsel passend zum Abschnitt, Zoom auf die Übungsliste.
+- `?uhr=manuell` hält die Zeit an; `window.__tick(ms)` schaltet weiter (reproduzierbare Aufnahmen und Tests).
+
+## App-Aufnahmen
+- App lokal aus `fit-tracker/public` gestartet, Onboarding mit erfundenen Angaben durchlaufen (männlich, 30 Jahre, 180 cm, 80 kg, „Sportlicher werden“, Krafttraining, 4 Tage, Gym). Keine echten Daten; der fest hinterlegte Gewichtswert im App-Code erscheint nicht.
+- Schriften der App (Google Fonts) wurden für die Aufnahme lokal aus `@fontsource` eingesetzt, weil externe Adressen hier gesperrt sind.
+- Bild für Bild aufgenommen (402×874, 2×), als MP4 mit 660 px Breite.
+
+## Geprüft (emuliertes Chromium, Software-Darstellung)
+- Größen 360×640, 390×844, 430×932, 768×1024, 1024×768, 1440×900, 1920×1080: kein horizontales Scrollen, keine Skriptfehler.
+- Reduzierte Bewegung (kein Intro, kein Wogen, keine automatischen Videos) und Ausfall von WebGL2.
+
+## Nicht geprüft
+- Echte Geräte, Safari, Firefox, tatsächliche Bildrate, Lighthouse für den Prototyp, automatische Playwright-Tests für den Prototyp.
+
+## Offen / braucht den Auftraggeber
+- Grafiken sind klein: Drachen 760–852 px, grünes schwarzes Loch 480 px breit. Auf großen Bildschirmen und Handys mit hoher Pixeldichte werden sie vergrößert gezeigt. Für die Endfassung größere Originale (mind. 2000 px) nötig.
+- Asteroid und Stern sind gezeichnete Platzhalter (SVG/CSS), keine Grafik im Stil der App.
+- Die vier Texte im Abschnitt „Qwasar von innen“ sind neue Vorschläge und nicht freigegeben.
+- Die App-Grafiken liegen jetzt in `src/proto/assets/`. Dieses Repository ist öffentlich: vor einem Push entscheiden.
+- Ernährung und Fortschritt sind mit den Demodaten noch leer; für diese Ansichten müssen Beispieleinträge angelegt werden.

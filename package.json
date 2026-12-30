@@ -11,7 +11,8 @@
     "images": "node scripts/images.mjs",
     "posters": "node scripts/posters.mjs",
     "test": "playwright test --trace off",
-    "lighthouse": "node scripts/lighthouse.mjs"
+    "lighthouse": "node scripts/lighthouse.mjs",
+    "proto:build": "tsc --noEmit && vite build --config vite.proto.config.ts"
   },
   "dependencies": {
     "@fontsource-variable/fraunces": "^6.0.2",

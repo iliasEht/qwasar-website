@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#030407">
+  <meta name="color-scheme" content="dark">
+  <title>Qwasar – Prototyp Website 3.0</title>
+  <meta name="claude:search" content="Prototyp einer scrollgesteuerten Website für die Fitness-App Qwasar. Zeigt einen Dimensionsriss mit zwei Welten, ein erzähltes Kapitel mit einem leuchtenden Sternbild-Drachen und ein Smartphone mit Aufnahmen der App. Dunkles Weltraumdesign in Violett und Smaragdgrün; man scrollt durch die Szenen.">
+  <link rel="stylesheet" href="/src/proto/proto.css">
+</head>
+<body class="intro">
+  <div id="nebula" aria-hidden="true"></div>
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <div id="worlds" aria-hidden="true"><i class="world world-story"></i><i class="world world-qwasar"></i></div>
+  <canvas id="gl" aria-hidden="true"></canvas>
+
+  <header class="top">
+    <a class="brand" href="#riss" aria-label="Qwasar, zum Dimensionsriss"><span>Q</span>wasar</a>
+    <p class="badge">Prototyp 3.0<b style="font-weight:inherit"> · nicht veröffentlicht</b></p>
+  </header>
+
+  <main>
+    <!-- ══════════ Dimensionsriss ══════════ -->
+    <section id="riss" class="rift" aria-labelledby="rift-title">
+      <h1 id="rift-title" class="sr-only">Qwasar – wähle deine Dimension</h1>
+      <svg class="seam" aria-hidden="true" focusable="false"><polyline class="seam-halo-a"/><polyline class="seam-halo-b"/><polyline class="seam-core"/></svg>
+      <a class="half half-story" href="#kapitel-1" data-lean="story">
+        <span class="half-text">
+          <span class="half-kicker">Dimension I</span>
+          <span class="half-title">Meine Geschichte</span>
+          <span class="half-sub">Wie aus einem Tiefpunkt eine Idee wurde.</span>
+          <span class="half-cta">Geschichte betreten</span>
+        </span>
+      </a>
+      <a class="half half-qwasar" href="#app" data-lean="qwasar">
+        <span class="half-text">
+          <span class="half-kicker">Dimension II</span>
+          <span class="half-title">Qwasar</span>
+          <span class="half-sub">Die App, die daraus entsteht.</span>
+          <span class="half-cta">Qwasar betreten</span>
+        </span>
+      </a>
+      <p class="rift-line" aria-hidden="true">Beyond your limits.</p>
+      <button class="replay" type="button">Riss erneut öffnen</button>
+    </section>
+
+    <!-- ══════════ Kapitel 1 ══════════ -->
+    <section id="kapitel-1" class="track chapter" aria-labelledby="k1-title">
+      <div class="stage">
+        <div class="scrim" aria-hidden="true"></div>
+        <div class="lone-star" aria-hidden="true"><i></i></div>
+        <svg class="thread" aria-hidden="true" focusable="false"><line class="thread-glow"/><line class="thread-line"/></svg>
+        <svg class="asteroid" viewBox="0 0 640 300" aria-hidden="true" focusable="false">
+          <defs>
+            <linearGradient id="rock" x1="0.75" y1="0" x2="0.25" y2="1"><stop offset="0" stop-color="#3a3558"/><stop offset="0.3" stop-color="#1a1729"/><stop offset="1" stop-color="#040409"/></linearGradient>
+            <linearGradient id="rim" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c6b3ff" stop-opacity="0"/><stop offset="0.45" stop-color="#c6b3ff" stop-opacity="0.35"/><stop offset="1" stop-color="#f4f0ff" stop-opacity="0.9"/></linearGradient>
+            <filter id="soft" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="7"/></filter>
+          </defs>
+          <path fill="url(#rock)" d="M22 168 Q30 118 78 98 Q112 62 172 60 Q214 30 276 40 Q330 14 396 30 Q452 26 496 60 Q560 66 596 112 Q628 150 606 190 Q590 236 528 252 Q470 284 384 282 Q300 296 220 278 Q140 274 84 238 Q28 214 22 168 Z"/>
+          <g fill="#000" fill-opacity="0.3">
+            <path d="M78 98 Q112 62 172 60 L214 132 L150 176 L60 150 Z"/><path d="M276 40 Q330 14 396 30 L420 110 L330 132 L262 96 Z"/>
+            <path d="M214 132 L330 132 L420 110 L470 190 L380 250 L250 240 L150 176 Z"/><path d="M496 60 Q560 66 596 112 L540 170 L470 190 L420 110 Z" fill-opacity="0.12"/>
+          </g>
+          <g fill="#000" fill-opacity="0.45"><ellipse cx="300" cy="170" rx="34" ry="14"/><ellipse cx="450" cy="150" rx="20" ry="8"/><ellipse cx="170" cy="210" rx="24" ry="9"/></g>
+          <path fill="none" stroke="url(#rim)" stroke-width="10" filter="url(#soft)" d="M172 60 Q214 30 276 40 Q330 14 396 30 Q452 26 496 60 Q560 66 596 112"/>
+          <path fill="none" stroke="url(#rim)" stroke-width="1.6" stroke-linecap="round" d="M172 60 Q214 30 276 40 Q330 14 396 30 Q452 26 496 60 Q560 66 596 112 Q614 134 612 158"/>
+        </svg>
+        <i class="debris d1" aria-hidden="true"></i><i class="debris d2" aria-hidden="true"></i><i class="debris d3" aria-hidden="true"></i>
+        <div class="beats">
+          <div class="beat beat-head" data-in="0.02" data-out="0.2">
+            <p class="kicker">Kapitel 1 <span>Pandemie bis 2024</span></p>
+            <h2 id="k1-title">Der Tiefpunkt</h2>
+          </div>
+          <div class="beat" data-in="0.24" data-out="0.43">
+            <p>Während der Pandemie begann sich sein Leben immer weiter zu verändern. Sein Körper wurde schwerer.</p>
+            <p>Mit der Zeit wurde auch der Abstand zwischen dem Menschen, der er war, und dem Menschen, der er sein wollte, immer größer.</p>
+          </div>
+          <div class="beat beat-mark" data-in="0.47" data-out="0.68">
+            <p class="mark">&gt; 165 kg</p>
+            <p>2024 wog Ilias mehr als 165 Kilogramm. Die Zahl auf der Waage war längst mehr als eine Zahl geworden.</p>
+          </div>
+          <div class="beat" data-in="0.72" data-out="1.1">
+            <p>Immer wieder versuchte er, etwas zu verändern. Doch der Weg erschien ihm unendlich weit.</p>
+            <p class="em">Und obwohl er fast aufgegeben hatte, blieb noch ein letzter Blick nach vorn.</p>
+          </div>
+        </div>
+        <div class="progress" aria-hidden="true"><i></i></div>
+      </div>
+    </section>
+
+    <!-- ══════════ Qwasar von innen ══════════ -->
+    <section id="app" class="track appshow" aria-labelledby="app-title">
+      <div class="stage">
+        <div class="app-copy">
+          <h2 id="app-title" class="sr-only">Qwasar von innen</h2>
+          <div class="beat" data-in="0.0" data-out="0.27">
+            <p class="kicker">Heute</p>
+            <h3>Dein Tag auf einen Blick.</h3>
+            <p>Nächstes Training, Ernährung, Streak und Level stehen direkt auf der Startseite.</p>
+          </div>
+          <div class="beat" data-in="0.31" data-out="0.55">
+            <p class="kicker">Training</p>
+            <h3>Dein Plan steht.</h3>
+            <p>Aus wenigen Fragen entsteht ein Wochenplan mit Einheiten und Übungen. Im Beispiel: Oberkörper / Unterkörper an vier Tagen.</p>
+          </div>
+          <div class="beat" data-in="0.59" data-out="0.8">
+            <p class="kicker">Im Detail</p>
+            <h3>Übung für Übung.</h3>
+            <p>Für jede Übung sind Sätze und Wiederholungen hinterlegt.</p>
+          </div>
+          <div class="beat" data-in="0.84" data-out="1.1">
+            <p class="kicker">Kein Mockup</p>
+            <h3>Das ist die App selbst.</h3>
+            <p>Aufgenommen aus dem aktuellen Entwicklungsstand, mit erfundenen Beispieldaten.</p>
+          </div>
+        </div>
+        <figure class="device">
+          <div class="phone">
+            <div class="screen">
+              <video class="clip on" data-clip="heute" muted loop playsinline preload="metadata" width="660" height="1435" aria-label="Aufnahme der App: Startseite Heute"></video>
+              <video class="clip" data-clip="training" muted loop playsinline preload="none" width="660" height="1435" aria-label="Aufnahme der App: Trainingsplan"></video>
+            </div>
+            <i class="glare" aria-hidden="true"></i>
+          </div>
+          <figcaption>Echte Aufnahme aus der App · Beispieldaten</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <footer class="end">
+      <p>Ende des Prototyps. Gezeigt werden Riss, Kapitel 1 und ein Abschnitt der Produktseite.</p>
+    </footer>
+  </main>
+  <script type="module" src="/src/proto/main.ts"></script>
+</body>
+</html>
