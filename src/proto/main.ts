@@ -103,6 +103,11 @@ const nebula = $<HTMLElement>('#nebula');
 nebula.style.setProperty('--nebula', `url("${spaceUrl}")`);
 const alive = !!stage && !reduced;
 
+/** Lidschlag: die Augen glühen und schließen sich alle paar Sekunden kurz. */
+function blink(t: number, seed: number) {
+  const ph = (t + seed) % (4.6 + (seed % 3));
+  return (ph < 0.16 ? Math.abs(ph - 0.08) / 0.08 : 1) * (0.9 + 0.1 * Math.sin(t * 3.1 + seed));
+}
 /** Sternenstaub löst sich vom Körper und bleibt hinter dem Flug zurück. */
 const carry = new Map<Dragon, number>();
 function dust(d: Dragon, rate: number, tone: Tone, size = 1) {
@@ -230,7 +235,8 @@ function updateRift(now: number, t: number) {
   if (D) {
     const sd = D.story, q = D.q, f = D.flyer;
     sd.len = (portrait ? W * 0.8 : Math.min(W * 0.3, 520)) * depth; q.len = (portrait ? W * 0.95 : Math.min(W * 0.4, 700)) * depth;
-    Object.assign(sd, { alpha: A * ls, gain: 0.8 + (lean === 'story' ? 0.2 : 0), sat: 0.3, glow: 0.55 * ls, stars: 0.5, pulse: lean === 'story' ? 0.6 : 0.2, wave: 0.03, speed: 2.4, legs: 3.5 });
+    Object.assign(sd, { alpha: A * ls, gain: 1.25 + (lean === 'story' ? 0.25 : 0), sat: 0.3, glow: 0.55 * ls, stars: 0.5, pulse: lean === 'story' ? 0.6 : 0.2, wave: 0.03, speed: 2.4, legs: 3.5,
+      gait: 0.55, tuck: 0.1, jaw: 0.03 + 0.02 * Math.sin(t * 1.1), look: [Math.sin(t * 0.5) * 0.12, Math.sin(t * 0.37) * 0.06], eye: 0.6 * blink(t, 2.2) });
     if (alive) {
       // Geschichte: der matte Drache zieht langsam seine Kreise um das violette Loch.
       const [x1, y1] = wander(t, S.storyHole.x, S.storyHole.y + sy, portrait ? W * 0.3 : W * 0.15, portrait ? RH * 0.06 : RH * 0.14, 0.34, 0.6, 1.3);
@@ -243,7 +249,9 @@ function updateRift(now: number, t: number) {
       const [x2, y2] = wander(t, cx, cy, portrait ? W * 0.3 : W * 0.15, portrait ? RH * 0.07 : RH * 0.15, 0.6, 1.05, 4.1);
       q.lead(x2, y2 - sy, Math.sin(t * 0.41 + 0.6) * (portrait ? 220 : 360), dt);
       const afterBurst = flight.kind === 0 ? clamp((t - (flight.t0 + 2.0)) / 0.9) : 1;
-      Object.assign(q, { alpha: A * lq * afterBurst, gain: 1 + roar * 0.3, sat: 1, glow: 0.9 * lq + (lean === 'qwasar' ? 0.25 : 0) + roar * 0.7, stars: 1, pulse: 0.6 + roar * 0.4 + (lean === 'qwasar' ? 0.25 : 0), wave: 0.034, speed: 4.2, legs: 6 });
+      Object.assign(q, { alpha: A * lq * afterBurst, gain: 1 + roar * 0.3, sat: 1, glow: 0.9 * lq + (lean === 'qwasar' ? 0.25 : 0) + roar * 0.7, stars: 1, pulse: 0.6 + roar * 0.4 + (lean === 'qwasar' ? 0.25 : 0), wave: 0.034, speed: 4.2, legs: 6,
+        gait: 0.8, tuck: 0.15, jaw: 0.04 + 0.03 * Math.sin(t * 1.3) + Math.sin(Math.PI * clamp((t - roarT) / 1.1)) * 0.42,
+        look: [Math.sin(t * 0.6) * 0.16, Math.sin(t * 0.43) * 0.08 + roar * 0.14], eye: (1.2 + roar * 1.2) * blink(t, 0.7) });
       dust(q, 46 + roar * 60, 'mint');
       if (vis > 0.4 && art >= 1 && afterBurst >= 1 && t > nextRoar) { roarT = t; nextRoar = t + rnd(12, 7); }
       if (t - roarT > 0.1 && t - roarT < 0.8 && q.alpha > 0.3) breath(q, Math.round(80 * dt + Math.random()), 'mint', 0.7);
@@ -256,7 +264,8 @@ function updateRift(now: number, t: number) {
         const bz = flight.kind === 0 ? lerp(-1500, 420, e) : -900;
         f.len = portrait ? W * 1.25 : Math.min(W * 0.55, 900);
         if (k < 0.02 || !f.placed) { const vx = (p1[0] - p0[0]) * W, vy = (p1[1] - p0[1]) * RH; f.place(bx, by - sy, bz, vx, vy); } else f.lead(bx, by - sy, bz, dt);
-        Object.assign(f, { alpha: Math.min(1, Math.sin(Math.PI * k) * 3) * vis, gain: 1.15, sat: flight.kind === 0 ? 1 : 0.5, glow: 1.3, stars: 1, pulse: 1, wave: 0.03, speed: 8, legs: 11 });
+        Object.assign(f, { alpha: Math.min(1, Math.sin(Math.PI * k) * 3) * vis, gain: 1.15, sat: flight.kind === 0 ? 1 : 0.5, glow: 1.3, stars: 1, pulse: 1, wave: 0.03, speed: 8, legs: 11,
+          gait: 0.2, tuck: 0.85, jaw: flight.kind === 0 ? 0.1 + Math.sin(Math.PI * clamp((k - 0.2) / 0.5)) * 0.4 : 0.05, look: [0, 0.05], eye: 1.8 });
         dust(f, flight.kind === 0 ? 150 : 60, 'mint', 1.2);
         if (flight.kind === 0 && k > 0.3 && k < 0.5) breath(f, 2, 'mint', 0.6);
       } else f.alpha = 0;
@@ -345,6 +354,9 @@ const K = {
   wave: keys(KP, [11, 11, 19, 12, 6, 1.2, 3]), speed: keys(KP, [2, 2, 5, 3, 1.5, 0.8, 1.2]), move: keys(KP, [1, 1, 1.2, 1, 0.7, 0.45, 0.8]),
   eye: keys(KP, [0.4, 0.4, 0.9, 0.4, 0.15, 0.08, 1.5]), pulse: keys(KP, [0.1, 0.1, 0.4, 0.05, 0, 0, 0.9]), dust: keys(KP, [5, 5, 26, 8, 1.5, 0, 14]),
   sag: keys([0.6, 0.72, 1], [0, 120, 120]),
+  // Skelett: Laufen beim Versuch, erlahmende Beine im Sturz, am Boden stehen sie. Kiefer: Anstrengung, Hecheln, am Ende ruhig. Kopf: hängt, hebt sich zuletzt.
+  gait: keys(KP, [0.6, 0.6, 1, 0.5, 0.2, 0, 0]), tuck: keys(KP, [0.15, 0.15, 0.3, 0.1, 0, 0, 0]), jaw: keys(KP, [0.03, 0.03, 0.28, 0.1, 0.06, 0.05, 0.02]),
+  panting: keys(KP, [0, 0, 0, 0.05, 0.12, 0.14, 0.02]), pant: keys(KP, [3, 3, 3, 4, 5, 4, 2]), nod: keys(KP, [0, 0, 0.1, -0.08, -0.26, -0.3, 0.28]),
   hover: keys(KP, [70, 70, 46, 38, 8, 0, 0]), pace: keys(KP, [0.9, 0.9, 1.5, 1.0, 0.6, 0.5, 0.5]), turn: keys(KP, [0, 0, -0.12, 0.06, 0.24, 0.3, -0.32]),
 };
 function updateK1(t: number) {
@@ -362,8 +374,10 @@ function updateK1(t: number) {
   const d = D?.k1;
   if (d) {
     d.len = w * 1.15;
-    Object.assign(d, { alpha: smooth(vis), gain: key(p, K.gain), sat: key(p, K.sat), glow: 0.35 + key(p, K.glow) * 1.6, stars: key(p, K.tw), pulse: key(p, K.pulse),
-      wave: key(p, K.wave) / 420, speed: key(p, K.speed), legs: 1 + key(p, K.speed) * 1.6 });
+    Object.assign(d, { alpha: smooth(vis), gain: key(p, K.gain) * 1.6, sat: key(p, K.sat), glow: 0.35 + key(p, K.glow) * 1.6, stars: key(p, K.tw), pulse: key(p, K.pulse),
+      wave: key(p, K.wave) / 420, speed: key(p, K.speed), legs: 1 + key(p, K.speed) * 1.6,
+      gait: key(p, K.gait), tuck: key(p, K.tuck), jaw: key(p, K.jaw) + (alive ? Math.max(0, Math.sin(t * key(p, K.pant))) * key(p, K.panting) : 0),
+      look: [alive ? Math.sin(t * 0.5) * 0.06 : 0, key(p, K.nod)], eye: key(p, K.eye) * blink(t, 5.3) });
     // Erschöpft sinkt der Körper auf den Asteroiden und bleibt dort liegen; nur der Kopf hebt sich am Ende wieder.
     d.sag = key(p, K.sag); d.floor = d.sag > 0 ? landY + yoff - w * 0.035 : null;
     if (!d.placed || (!alive && d.alpha > 0)) d.place(hx, hy, 0, Math.cos(lift - 0.42), Math.sin(lift - 0.42)); else d.lead(hx, hy, R * 1.2 * Math.cos(a), dt);
@@ -452,7 +466,8 @@ function updateApp(t: number) {
     if (alive) {
       const a = t * 0.5, rx = portrait ? Math.min(W * 0.5, pw * 1.3) : pw * 1.35, ry = pw * (portrait ? 0.5 : 0.42), front = Math.sin(a);
       f.lead(cx + Math.cos(a) * rx, cy + pw * 0.25 + front * ry + Math.sin(t * 1.3) * 10, front * pw * 1.1, dt);
-      Object.assign(f, { alpha: smooth(vis) * (1 - clamp((z - 1) * 3)), gain: 1, sat: 1, glow: 0.9, stars: 1, pulse: 0.7, wave: 0.03, speed: 4.5, legs: 6 });
+      Object.assign(f, { alpha: smooth(vis) * (1 - clamp((z - 1) * 3)), gain: 1, sat: 1, glow: 0.9, stars: 1, pulse: 0.7, wave: 0.03, speed: 4.5, legs: 6,
+        gait: 0.7, tuck: 0.25, jaw: 0.04 + 0.03 * Math.sin(t * 1.4), look: [Math.sin(t * 0.7) * 0.14, Math.sin(t * 0.5) * 0.06], eye: 1.3 * blink(t, 3.3) });
       dust(f, 34, 'mint', 0.9);
     } else f.alpha = 0;
   }

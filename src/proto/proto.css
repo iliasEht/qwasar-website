@@ -30,6 +30,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 #sky { z-index: 0; }
 #worlds { z-index: 1; will-change: transform; }
 #gl, #d3, #fx { z-index: 2; }
+/* Lichthof um den 3D-Drachen: nur auf großen Bildschirmen mit Maus, dort ist die Grafikleistung dafür da. */
+@media (hover: hover) and (min-width: 1000px) { #d3 { filter: drop-shadow(0 0 10px rgba(80, 255, 200, 0.28)); } }
 main { position: relative; z-index: 3; }
 .world { position: absolute; inset: 0; opacity: 0; }
 .world-story { background:

@@ -4,11 +4,19 @@
  * Das Modell (assets/qwasar-drache.glb) liegt gestreckt auf der z-Achse: Schweif bei −z, Kopf bei +z, Rücken nach +y.
  * Es bekommt hier ein Rückgrat aus NS Punkten. Der Kopf wird geführt, der Körper folgt wie eine Kette; im Shader wird
  * jeder Punkt des Modells an seine Stelle des Rückgrats gesetzt. So schlängelt sich der ganze Körper räumlich durch
- * die Kurven, die der Kopf fliegt. Dazu laufen die Beine, eine Welle geht durch den Körper, Licht läuft vom Schweif zum Kopf.
+ * die Kurven, die der Kopf fliegt.
+ *
+ * Skelett (Gelenke mit Drehpunkt und Einflussbereich, am Modell vermessen):
+ *  - Rückgrat: 48 Wirbel vom Schweif bis zum Nacken, der Kopf sitzt starr auf den vordersten.
+ *  - Hals/Kopf: dreht und neigt sich um den Nacken (z = 0,62).
+ *  - Kiefer: Unterkiefer samt Kinnbart klappt um das Kiefergelenk (z = 0,815, y = −0,03).
+ *  - Vier Beine: je Hüfte und Knie, links und rechts versetzt wie im Modell.
+ *  - Barteln und Mähne: wehen nach.
+ *  - Augen: glühen und blinzeln (Lage z = 0,836, y = 0,012, x = ±0,034).
  *
  * Koordinaten nach außen: CSS-Pixel des Viewports (x nach rechts, y nach unten) plus Tiefe z in Pixeln (zur Kamera hin positiv).
  */
-import { BackSide, CustomBlending, OneFactor, BufferAttribute, BufferGeometry, DoubleSide, Mesh, NoColorSpace, PerspectiveCamera, Scene, ShaderMaterial, Texture, Vector3, WebGLRenderer } from 'three';
+import { BufferAttribute, BufferGeometry, DoubleSide, Mesh, NoColorSpace, PerspectiveCamera, Scene, ShaderMaterial, Texture, Vector2, Vector3, WebGLRenderer } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 export const NS = 48;
@@ -17,8 +25,15 @@ const HEAD = 10;
 
 const VERT = /* glsl */ `
 uniform vec3 uP[${NS}]; uniform vec3 uN[${NS}];
-uniform float uScale, uZ0, uLen, uTime, uLeg, uInflate;
-varying vec2 vUv; varying vec3 vN; varying float vS;
+uniform float uScale, uZ0, uLen, uTime, uJaw;
+uniform vec2 uLegA[4]; uniform vec2 uLook;
+varying vec2 vUv; varying vec3 vN; varying vec3 vL; varying float vS;
+// Hüften (x, y, z) und Knie (y, z) der Beine: hinten rechts, hinten links, vorn rechts, vorn links.
+const vec3 HIP[4] = vec3[4](vec3(0.075, -0.06, -0.19), vec3(-0.07, -0.06, -0.22), vec3(0.08, -0.06, 0.31), vec3(-0.088, -0.06, 0.335));
+const vec2 KNEE[4] = vec2[4](vec2(-0.105, -0.15), vec2(-0.105, -0.205), vec2(-0.105, 0.325), vec2(-0.105, 0.4));
+const vec2 JAW = vec2(-0.03, 0.815); const float NECK = 0.62;
+// Drehung in der y-z-Ebene; positiver Winkel schwingt einen hängenden Punkt nach vorn bzw. hebt die Nase.
+vec2 rotYZ(vec2 v, float a) { float c = cos(a), s = sin(a); return vec2(v.x * c + v.y * s, v.y * c - v.x * s); }
 void main() {
   float s = clamp((position.z - uZ0) / uLen, 0.0, 1.0);
   float f = (1.0 - s) * float(${NS - 1}); int i = min(int(floor(f)), ${NS - 2}); float t = f - float(i);
@@ -27,36 +42,53 @@ void main() {
   vec3 T = normalize(mix(Ta, Tb, t));
   vec3 N = normalize(mix(uN[i], uN[i + 1], t));
   vec3 B = normalize(cross(N, T)); N = cross(T, B);
-  vec3 q = position + normal * uInflate;
-  // Beine: hinten und vorn, links und rechts versetzt, wie beim Laufen durch die Luft.
-  float leg = (smoothstep(0.33, 0.37, s) * (1.0 - smoothstep(0.5, 0.54, s)) + smoothstep(0.62, 0.66, s) * (1.0 - smoothstep(0.75, 0.79, s))) * smoothstep(-0.07, -0.19, q.y);
-  float ph = (s < 0.58 ? 0.0 : 3.1416) + (q.x > 0.0 ? 0.0 : 1.7);
-  float dz = leg * 0.05 * sin(uTime * uLeg + ph); q.y += leg * 0.014 * cos(uTime * uLeg + ph);
+  vec3 q = position;
+  vec3 r = position;
+  // Beine: erst das Knie, dann die Hüfte.
+  int li = (r.z > 0.1 ? 2 : 0) + (r.x < 0.0 ? 1 : 0);
+  float inZ = r.z > 0.1 ? smoothstep(0.2, 0.24, r.z) * (1.0 - smoothstep(0.5, 0.54, r.z)) : smoothstep(-0.33, -0.29, r.z) * (1.0 - smoothstep(-0.06, -0.02, r.z));
+  float lw = inZ * max(smoothstep(-0.062, -0.085, r.y), smoothstep(0.05, 0.07, abs(r.x)) * smoothstep(-0.03, -0.055, r.y)) * step(abs(r.x), 0.14);
+  if (lw > 0.0) {
+    float kw = smoothstep(KNEE[li].x + 0.012, KNEE[li].x - 0.012, r.y);
+    vec2 v = rotYZ(q.yz - KNEE[li], uLegA[li].y * kw) + KNEE[li];
+    v = rotYZ(v - HIP[li].yz, uLegA[li].x) + HIP[li].yz;
+    q.yz = mix(q.yz, v, lw);
+  }
+  // Kiefer: Unterkiefer und Kinnbart klappen nach unten.
+  float yL = -0.028 - 0.3 * (r.z - 0.82);
+  float jw = smoothstep(0.8, 0.835, r.z) * smoothstep(yL + 0.002, yL - 0.012, r.y) * (1.0 - smoothstep(0.045, 0.06, abs(r.x)));
+  q.yz = mix(q.yz, rotYZ(q.yz - JAW, -uJaw) + JAW, jw);
   // Barteln und Mähne wehen leicht.
-  float hair = smoothstep(0.78, 0.86, s) * smoothstep(0.07, 0.15, abs(q.x) + max(q.y, 0.0) * 0.6);
-  q.x += hair * 0.012 * sin(uTime * 3.1 + q.y * 30.0); q.y += hair * 0.01 * sin(uTime * 2.3 + q.x * 24.0);
-  vec3 world = P + (B * q.x + N * q.y + T * dz) * uScale;
+  float hair = max(smoothstep(0.78, 0.86, s) * smoothstep(0.07, 0.15, abs(r.x) + max(r.y, 0.0) * 0.6), smoothstep(0.11, 0.15, abs(r.x)) * step(0.45, r.z));
+  q.x += hair * 0.012 * sin(uTime * 3.1 + r.y * 30.0); q.y += hair * 0.012 * sin(uTime * 2.3 + r.x * 24.0 + r.z * 9.0);
+  // Hals und Kopf: neigen und drehen um den Nacken.
+  float hw = smoothstep(0.56, 0.7, r.z);
+  vec3 hp = q - vec3(0.0, 0.0, NECK);
+  hp.yz = rotYZ(hp.yz, uLook.y * hw);
+  float yc = cos(uLook.x * hw), ys = sin(uLook.x * hw); hp.xz = vec2(hp.x * yc + hp.z * ys, hp.z * yc - hp.x * ys);
+  q = hp + vec3(0.0, 0.0, NECK);
+  vec3 world = P + (B * q.x + N * q.y + T * (q.z - r.z)) * uScale;
   vN = normalize(B * normal.x + N * normal.y + T * normal.z);
-  vUv = uv; vS = s;
+  vUv = uv; vS = s; vL = r;
   gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.0);
 }`;
 const FRAG = /* glsl */ `
-uniform sampler2D map; uniform float uTime, uAlpha, uSat, uGain, uGlow, uPulse, uStars; uniform vec3 uDeep, uBright, uRim;
-varying vec2 vUv; varying vec3 vN; varying float vS;
+uniform sampler2D map; uniform float uTime, uAlpha, uSat, uGain, uGlow, uPulse, uStars, uEye; uniform vec3 uDeep, uBright, uRim;
+varying vec2 vUv; varying vec3 vN; varying vec3 vL; varying float vS;
 const vec3 LUM = vec3(0.299, 0.587, 0.114);
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 void main() {
   vec3 alb = texture2D(map, vUv).rgb; float l = dot(alb, LUM);
   vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
   float dif = max(dot(n, normalize(vec3(0.35, 0.75, 0.55))), 0.0), back = max(dot(n, normalize(vec3(-0.5, -0.3, 0.4))), 0.0);
-  float rim = pow(1.0 - abs(n.z), 2.4);
+  float rim = pow(1.0 - abs(n.z), 3.2);
   // Die Bemalung des Modells liefert nur Hell und Dunkel (Schuppen, Mähne); die Farbe kommt aus der Welt des Drachen.
   vec3 body = mix(uDeep, uBright, smoothstep(0.18, 0.86, l));
   body = mix(vec3(dot(body, LUM)), body, 0.45 + 0.55 * uSat);
   vec3 col = body * (0.2 + 1.0 * dif + 0.3 * back) * uGain;
   // Schuppenkanten leuchten: helle Stellen der Bemalung glühen in der Lichtfarbe nach.
-  col += uRim * smoothstep(0.45, 0.85, l) * 0.22 * uGlow;
-  col += uRim * rim * (0.4 + 0.3 * uGlow) * uGlow;
+  col += uRim * smoothstep(0.5, 0.9, l) * 0.12 * uGlow;
+  col += uRim * rim * 0.42 * uGlow;
   // Sternpunkte auf den Schuppen, wie im Sternbild-Drachen der App.
   vec2 g = vUv * 120.0; float h = hash(floor(g));
   float star = step(0.982, h) * smoothstep(0.42, 0.0, length(fract(g) - 0.5)) * (0.45 + 0.55 * sin(uTime * (1.5 + 4.0 * h) + h * 40.0));
@@ -64,17 +96,12 @@ void main() {
   // Energie läuft vom Schweif zum Kopf.
   float band = pow(max(0.0, sin(6.2832 * (vS * 1.4 - uTime * 0.24))), 12.0);
   col += uRim * band * uPulse * (0.35 + rim * 0.9 + star);
+  // Augen glühen.
+  vec3 e1 = vL - vec3(0.035, 0.007, 0.838), e2 = vL - vec3(-0.035, 0.007, 0.838);
+  float eye = exp(-dot(e1, e1) / 0.00011) + exp(-dot(e2, e2) / 0.00011);
+  col = mix(col, vec3(1.0), clamp(eye * uEye, 0.0, 1.0)) + (uRim + 0.3) * eye * uEye * 1.4;
   gl_FragColor = vec4(col, uAlpha);
 }`;
-const FRAG_AURA = /* glsl */ `
-uniform float uAlpha, uGlow, uPulse, uTime; uniform vec3 uRim; varying vec3 vN; varying float vS;
-void main() {
-  float e = pow(abs(normalize(vN).z), 1.6);
-  float band = pow(max(0.0, sin(6.2832 * (vS * 1.4 - uTime * 0.24))), 12.0);
-  vec3 c = uRim * (0.3 + 0.2 * e + band * uPulse * 0.5) * uGlow * uAlpha;
-  gl_FragColor = vec4(c, max(c.r, max(c.g, c.b)));
-}`;
-
 export type Dragon = ReturnType<Stage['add']>;
 export type Stage = NonNullable<ReturnType<typeof createStage>>;
 
@@ -116,16 +143,17 @@ export function createStage(canvas: HTMLCanvasElement, modelUrl: string) {
   function make() {
     const pts = Array.from({ length: NS }, () => new Vector3()), P = new Float32Array(NS * 3), Nf = new Float32Array(NS * 3);
     const dir = new Vector3(1, 0, 0), last = new Vector3(), head = new Vector3(), T = new Vector3(), N = new Vector3(0, 1, 0), L = new Vector3(), a = new Vector3(), b = new Vector3();
-    let placed = false, body: Mesh | null = null, aura: Mesh | null = null;
-    const shared = { uP: { value: P }, uN: { value: Nf }, uScale: { value: 1 }, uZ0: { value: z0 }, uLen: { value: zlen }, uTime: { value: 0 }, uLeg: { value: 5 },
+    let placed = false, body: Mesh | null = null;
+    const shared = { uP: { value: P }, uN: { value: Nf }, uScale: { value: 1 }, uZ0: { value: z0 }, uLen: { value: zlen }, uTime: { value: 0 }, uJaw: { value: 0 }, uLook: { value: new Vector2() }, uLegA: { value: new Float32Array(8) },
       uAlpha: { value: 0 }, uGlow: { value: 1 }, uPulse: { value: 0 }, uRim: { value: new Vector3(0.4, 1, 0.82) } };
-    const uBody = { ...shared, uInflate: { value: 0 }, map: { value: null as Texture | null }, uSat: { value: 1 }, uGain: { value: 1 }, uStars: { value: 1 }, uDeep: { value: new Vector3() }, uBright: { value: new Vector3() } };
-    const uAura = { ...shared, uInflate: { value: 0.022 } };
+    const uBody = { ...shared, map: { value: null as Texture | null }, uSat: { value: 1 }, uGain: { value: 1 }, uStars: { value: 1 }, uEye: { value: 1 }, uDeep: { value: new Vector3() }, uBright: { value: new Vector3() } };
     const d = {
       /** Länge in Pixeln, Sichtbarkeit und Aussehen. */
       len: 400, alpha: 0, sat: 1, gain: 1, glow: 1, pulse: 0, stars: 1, deep: [0.0, 0.13, 0.09] as [number, number, number], bright: [0.24, 0.96, 0.62] as [number, number, number], rim: [0.4, 1, 0.82] as [number, number, number],
-      /** Schlängeln: Höhe als Anteil der Länge, Tempo. Beine: Lauftempo. */
-      wave: 0.03, speed: 3, legs: 5,
+      /** Schlängeln: Höhe als Anteil der Länge, Tempo. */
+      wave: 0.03, speed: 3,
+      /** Skelett: Lauftempo, Schrittweite 0…1, Beine angelegt 0…1, Kieferöffnung (Bogenmaß), Kopf [Drehung, Neigung], Augenglühen. */
+      legs: 5, gait: 0.7, tuck: 0, jaw: 0.03, look: [0, 0] as [number, number], eye: 1,
       /** Schwere: Der Körper sinkt (Pixel pro Sekunde) bis auf die Höhe `floor` (Bildschirm-y) und bleibt dort liegen. */
       sag: 0, floor: null as number | null,
       get placed() { return placed; },
@@ -133,9 +161,8 @@ export function createStage(canvas: HTMLCanvasElement, modelUrl: string) {
         if (!geometry || body) return;
         uBody.map.value = texture; shared.uZ0.value = z0; shared.uLen.value = zlen;
         body = new Mesh(geometry, new ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: uBody, side: DoubleSide, transparent: true }));
-        aura = new Mesh(geometry, new ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG_AURA, uniforms: uAura, side: BackSide, transparent: true, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneFactor, blendSrcAlpha: OneFactor, blendDstAlpha: OneFactor, depthWrite: false }));
-        body.frustumCulled = aura.frustumCulled = false; body.renderOrder = 1; aura.renderOrder = 2;
-        scene.add(body, aura);
+        body.frustumCulled = false;
+        scene.add(body);
       },
       /** Legt den Drachen gestreckt hin: Schnauze bei (x, y, z), Körper entgegen der Richtung (dx, dy). */
       place(x: number, y: number, z: number, dx: number, dy: number) {
@@ -170,8 +197,8 @@ export function createStage(canvas: HTMLCanvasElement, modelUrl: string) {
       },
       /** Schreibt das Rückgrat samt Schlängelwelle in die Shader-Werte. */
       update(time: number, still: boolean) {
-        if (!body || !aura) return;
-        const on = d.alpha > 0.004 && placed; body.visible = aura.visible = on;
+        if (!body) return;
+        const on = d.alpha > 0.004 && placed; body.visible = on;
         if (!on) return;
         N.set(0, 1, 0);
         for (let k = 0; k < NS; k++) {
@@ -185,7 +212,14 @@ export function createStage(canvas: HTMLCanvasElement, modelUrl: string) {
           P[k * 3] = pts[k].x + (L.x * w1 + N.x * w2 * 0.45) * amp; P[k * 3 + 1] = pts[k].y + (L.y * w1 + N.y * w2 * 0.45) * amp; P[k * 3 + 2] = pts[k].z + (L.z * w1 + N.z * w2 * 0.45) * amp;
           Nf[k * 3] = N.x; Nf[k * 3 + 1] = N.y; Nf[k * 3 + 2] = N.z;
         }
-        shared.uScale.value = d.len / zlen; shared.uTime.value = still ? 0 : time; shared.uLeg.value = d.legs;
+        shared.uScale.value = d.len / zlen; shared.uTime.value = still ? 0 : time;
+        // Gangbild: diagonale Beinpaare schwingen gemeinsam; angelegt zeigen die Beine nach hinten.
+        const LA = shared.uLegA.value, g = still ? 0 : d.gait;
+        for (let i = 0; i < 4; i++) {
+          const ph = time * d.legs + (i === 0 || i === 3 ? 0 : Math.PI);
+          LA[i * 2] = g * 0.55 * Math.sin(ph) - d.tuck * 0.55; LA[i * 2 + 1] = g * 0.5 * Math.max(0, Math.sin(ph + 1.3)) + d.tuck * 0.75;
+        }
+        shared.uJaw.value = d.jaw; shared.uLook.value.set(d.look[0], d.look[1]); uBody.uEye.value = d.eye;
         shared.uAlpha.value = d.alpha; shared.uGlow.value = d.glow; shared.uPulse.value = d.pulse; shared.uRim.value.set(d.rim[0], d.rim[1], d.rim[2]);
         uBody.uSat.value = d.sat; uBody.uGain.value = d.gain; uBody.uStars.value = d.stars; uBody.uDeep.value.set(d.deep[0], d.deep[1], d.deep[2]); uBody.uBright.value.set(d.bright[0], d.bright[1], d.bright[2]);
       },
